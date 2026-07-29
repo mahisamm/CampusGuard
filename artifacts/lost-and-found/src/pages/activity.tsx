@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Inbox, PackageSearch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { ItemRow } from "@/components/app/item-card";

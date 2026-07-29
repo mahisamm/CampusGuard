@@ -1,6 +1,5 @@
 import { Building2, LogOut, Mail, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/clay/avatar";
 import { ThemeToggle } from "@/components/app/theme";
 import { Button } from "@/components/clay/button";

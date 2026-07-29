@@ -8,7 +8,6 @@ import {
   Lightbulb,
   Package,
   Scale,
-  ScrollText,
   ShieldCheck,
   Trash2,
   TrendingUp,

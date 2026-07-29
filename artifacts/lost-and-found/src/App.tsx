@@ -9,7 +9,6 @@ import { ToastProvider } from "@/components/clay/toast";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/queries";
 import { RealtimeProvider } from "@/lib/realtime";
-import type { User } from "@/lib/types";
 
 import LandingPage from "@/pages/landing";
 import LoginPage from "@/pages/auth/login";

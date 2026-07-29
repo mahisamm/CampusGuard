@@ -1,4 +1,4 @@
-import { PackageSearch, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ItemCard } from "@/components/app/item-card";

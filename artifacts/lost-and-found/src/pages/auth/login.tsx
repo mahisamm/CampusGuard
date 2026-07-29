@@ -139,13 +139,13 @@ export default function LoginPage() {
           </div>
         </Field>
 
-        <Button
-          type="submit"
-          size="lg"
-          block
-          loading={login.isPending && !pendingDemo}
-          loadingLabel="Signing in"
-        >
+        {/*
+          Driven by the mutation alone, not by whether this particular control
+          started it. Suppressing the busy state during a one-tap sign-in left
+          the submit button live while a request was already in flight, so the
+          form could fire a second sign-in on top of the first.
+        */}
+        <Button type="submit" size="lg" block loading={login.isPending} loadingLabel="Signing in">
           <LogIn aria-hidden="true" />
           Sign in
         </Button>

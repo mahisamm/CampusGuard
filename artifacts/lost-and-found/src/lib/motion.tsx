@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
  */
 
 /** Live subscription — a user can change the setting without reloading. */
-export function usePrefersReducedMotion(): boolean {
+function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() =>
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
@@ -98,10 +98,13 @@ export function useTilt<T extends HTMLElement>(maxDegrees = 7) {
 /**
  * Reveal on scroll.
  *
- * Starts visible and is hidden by this hook on mount, so content is never left
- * invisible if the observer is unavailable or the effect never runs. The
- * element is unobserved after its first reveal — re-hiding something the reader
- * has already scrolled past is disorienting, not delightful.
+ * Every path that is not "an observer told us this scrolled into view" resolves
+ * to shown: reduced motion, a missing IntersectionObserver, and anything already
+ * within a viewport height of the top all skip straight to visible. That last
+ * case also stops the first paint being a page-wide fade-in.
+ *
+ * The element is unobserved after its first reveal — re-hiding something the
+ * reader has already scrolled past is disorienting, not delightful.
  */
 export function Reveal({
   children,
@@ -179,8 +182,10 @@ export function CountUp({
   className?: string;
   suffix?: string;
 }) {
-  const [display, setDisplay] = useState(value);
   const reduced = usePrefersReducedMotion();
+  // Seed at the value the first animated frame will produce. Seeding at `value`
+  // painted the final number, then dropped to zero and counted back up to it.
+  const [display, setDisplay] = useState(() => (reduced ? value : 0));
 
   useEffect(() => {
     if (reduced) {
@@ -263,21 +268,14 @@ export function useCelebration() {
 }
 
 /**
- * Fades the page in when the route changes.
+ * Convenience wrapper: a tilting clay surface.
  *
- * Keyed on the location, so React remounts the subtree and the entrance runs
- * again. Deliberately short: anything longer than a couple of hundred
- * milliseconds turns navigation into waiting.
+ * The perspective container needs the caller's sizing classes, not just the
+ * tilting element inside it. The outer div is what a grid or flex parent
+ * actually lays out, so an `h-full` applied only to the inner element resolves
+ * against an auto-height parent and equal-height cards quietly stop being
+ * equal height. The inner element then fills whatever the outer one was given.
  */
-export function RouteTransition({ routeKey, children }: { routeKey: string; children: ReactNode }) {
-  return (
-    <div key={routeKey} className="motion-safe:animate-rise">
-      {children}
-    </div>
-  );
-}
-
-/** Convenience wrapper: a tilting clay surface. */
 export function TiltCard({
   children,
   className,
@@ -289,8 +287,8 @@ export function TiltCard({
 }) {
   const ref = useTilt<HTMLDivElement>(degrees);
   return (
-    <div className="clay-scene">
-      <div ref={ref} className={cn("clay-tilt", className)}>
+    <div className={cn("clay-scene", className)}>
+      <div ref={ref} className="clay-tilt h-full">
         {children}
       </div>
     </div>

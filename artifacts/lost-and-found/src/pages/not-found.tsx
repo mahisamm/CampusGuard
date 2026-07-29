@@ -1,4 +1,4 @@
-import { Compass, Home } from "lucide-react";
+import { Home } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/clay/button";
 import { EmptyState } from "@/components/clay/feedback";

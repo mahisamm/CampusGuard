@@ -5,6 +5,11 @@
   "compilerOptions": {
     "noEmit": true,
     "jsx": "react-jsx",
+    // Dead imports survived a refactor that swapped icons for illustrations —
+    // five of them, in four files, invisible to both the typecheck and the
+    // build. They are cheap to leave and cheap to catch, so catch them.
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "lib": ["esnext", "dom", "dom.iterable"],
     "resolveJsonModule": true,
     "moduleResolution": "bundler",
