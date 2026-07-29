@@ -75,6 +75,13 @@ management:
       enabled: true
     readinessstate:
       enabled: true
+    # The mail starter registers an indicator that opens an SMTP connection. In
+    # console mode there is no server to reach, so it reported DOWN and dragged
+    # the aggregate /actuator/health down with it — permanently, on a healthy
+    # application. Even in smtp mode this is wrong: a mail outage degrades
+    # notifications, it does not make the service unfit to serve requests.
+    mail:
+      enabled: false
 
 springdoc:
   swagger-ui:

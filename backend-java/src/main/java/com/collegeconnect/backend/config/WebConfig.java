@@ -34,15 +34,19 @@ public class WebConfig implements WebMvcConfigurer {
      *
      * <p>Only the known top-level routes are forwarded, so a genuinely wrong URL
      * still 404s instead of silently rendering the app.
+     *
+     * <p>This list must mirror the {@code Switch} in {@code App.tsx}. An entry with
+     * no matching client route is worse than a missing one: the server answers 200
+     * and the SPA then renders its own "not found", so the URL looks half-supported
+     * to a crawler and to anyone reading this file.
      */
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         String[] shellRoutes = {
                 "/login", "/register", "/verify",
-                "/feed", "/report", "/activity", "/matches", "/notifications",
+                "/feed", "/report", "/activity", "/matches",
                 "/leaderboard", "/support", "/settings",
-                "/admin", "/admin/{section}",
-                "/desk", "/desk/{section}",
+                "/admin", "/desk",
                 "/item/{id}", "/claim/{id}"
         };
         for (String route : shellRoutes) {

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -90,8 +91,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "You do not have permission to do that.", "forbidden", null, null);
     }
 
-    @ExceptionHandler(NoHandlerFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNoHandler(NoHandlerFoundException ex) {
+    /**
+     * Unmatched URLs.
+     *
+     * <p>Both types are needed. {@code NoHandlerFoundException} is only raised when
+     * {@code throw-exception-if-no-handler-found} is on; in Spring 6 the path that
+     * actually fires for an unknown URL is {@code NoResourceFoundException}, thrown
+     * by the static resource handler once no controller has claimed the request.
+     *
+     * <p>Missing the second one is not cosmetic: it fell through to the catch-all
+     * below, so every unknown URL answered {@code 500} and wrote a stack trace at
+     * ERROR — meaning any scanner probing {@code /wp-login.php} could fill the log
+     * and the real 500s were buried among them.
+     */
+    @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleNoHandler(Exception ex) {
         return build(HttpStatus.NOT_FOUND, "No such endpoint.", "not_found", null, null);
     }
 

@@ -158,12 +158,13 @@ review.
 ## Tests
 
 ```bash
-cd backend-java && mvn test                        # 41 tests
+cd backend-java && mvn test                        # 47 tests
 pnpm --filter @campusguard/web test                # 27 tests
 ```
 
 Backend covers the full claim lifecycle, every authorisation boundary, brute-force
-lockout, dispute resolution, contact-detail staging, and the match scorer. Frontend
+lockout, dispute resolution, contact-detail staging, URL resolution, and the match
+scorer. Frontend
 covers the API client, component accessibility via axe, keyboard interaction, and a
 contrast guard on generated avatar colours.
 
