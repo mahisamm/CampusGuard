@@ -1,0 +1,25 @@
+# Build outputs and caches — never send these to the daemon.
+node_modules
+**/node_modules
+**/dist
+**/target
+backend-java/src/main/resources/static
+backend-java/apache-maven-3.9.6
+
+# Version control and editor state
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+
+# Local environment — secrets must arrive as runtime variables, never baked
+# into an image layer where they persist forever in the history.
+.env
+.env.*
+!.env.example
+
+# Documentation and scratch
+*.md
+!README.md
+artifacts/**/attached_assets

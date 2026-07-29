@@ -1,107 +1,146 @@
 package com.collegeconnect.backend.controller;
 
-import com.collegeconnect.backend.dto.AdminDto;
-import com.collegeconnect.backend.dto.ClaimDto;
-import com.collegeconnect.backend.dto.ItemDto;
-import com.collegeconnect.backend.model.Claim;
-import com.collegeconnect.backend.model.Item;
-import com.collegeconnect.backend.repository.ClaimRepository;
-import com.collegeconnect.backend.repository.ItemRepository;
-import com.collegeconnect.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import com.collegeconnect.backend.dto.ApiDtos.MessageResponse;
+import com.collegeconnect.backend.dto.ApiDtos.PageResponse;
+import com.collegeconnect.backend.dto.AuthDtos.UserDto;
+import com.collegeconnect.backend.dto.ClaimDtos.ClaimResponse;
+import com.collegeconnect.backend.dto.ClaimDtos.ResolveDisputeRequest;
+import com.collegeconnect.backend.dto.ItemDtos.ItemResponse;
+import com.collegeconnect.backend.dto.PlatformDtos.*;
+import com.collegeconnect.backend.security.CurrentUser;
+import com.collegeconnect.backend.service.*;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
+/**
+ * Campus administration.
+ *
+ * <p>Every endpoint is scoped to the administrator's own organisation — the services
+ * behind this controller resolve entities by (id, organizationId), so an id from
+ * another campus resolves to nothing rather than to somebody else's data.
+ */
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
-    @Autowired
-    private ItemRepository itemRepository;
+    private final AnalyticsService analyticsService;
+    private final AdminService adminService;
+    private final ClaimService claimService;
+    private final ItemService itemService;
+    private final RetentionService retentionService;
 
-    @Autowired
-    private ClaimRepository claimRepository;
+    public AdminController(AnalyticsService analyticsService,
+                           AdminService adminService,
+                           ClaimService claimService,
+                           ItemService itemService,
+                           RetentionService retentionService) {
+        this.analyticsService = analyticsService;
+        this.adminService = adminService;
+        this.claimService = claimService;
+        this.itemService = itemService;
+        this.retentionService = retentionService;
+    }
 
-    @Autowired
-    private UserRepository userRepository;
+    // --- overview -----------------------------------------------------------
 
     @GetMapping("/stats")
-    public ResponseEntity<?> getStats() {
-        long totalItems = itemRepository.count();
-        long lostItems = itemRepository.findByType("lost").size();
-        long foundItems = itemRepository.findByType("found").size();
-        long returnedItems = itemRepository.findByStatus("returned").size();
-        long pendingClaims = claimRepository.findAll().stream().filter(c -> "pending".equals(c.getStatus())).count();
-        long totalUsers = userRepository.count();
-
-        return ResponseEntity.ok(new AdminDto.AdminStatsResponse(
-                totalItems, lostItems, foundItems, returnedItems, pendingClaims, totalUsers
-        ));
+    public AdminStats stats() {
+        return analyticsService.stats(CurrentUser.requireOrgId());
     }
+
+    @GetMapping("/analytics")
+    public AnalyticsResponse analytics() {
+        return analyticsService.analytics(CurrentUser.requireOrgId());
+    }
+
+    // --- items --------------------------------------------------------------
 
     @GetMapping("/items")
-    public ResponseEntity<?> getItems(
+    public PageResponse<ItemResponse> items(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false, name = "q") String query,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
-        int pageNum = Math.max(1, page);
-        int limitNum = Math.min(Math.max(1, limit), 50);
-
-        List<Item> allItems = itemRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-        long total = allItems.size();
-
-        int start = (pageNum - 1) * limitNum;
-        int end = Math.min(start + limitNum, allItems.size());
-        
-        List<Item> pagedItems = start <= end ? allItems.subList(start, end) : List.of();
-
-        List<ItemDto.ItemResponse> responses = pagedItems.stream()
-                .map(item -> ItemDto.ItemResponse.fromEntity(item, 0)) // Admin doesn't explicitly need claim count here based on original
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(new ItemDto.PaginatedItemResponse(responses, total, pageNum, limitNum));
-    }
-
-    @GetMapping("/transactions")
-    public ResponseEntity<?> getTransactions() {
-        List<Claim> claims = claimRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-        
-        List<ClaimDto.ClaimResponse> dtos = claims.stream().map(claim -> ClaimDto.ClaimResponse.fromEntity(claim, 0)).collect(Collectors.toList());
-        
-        return ResponseEntity.ok(new AdminDto.TransactionsResponse(dtos, dtos.size()));
+            @RequestParam(defaultValue = "25") int limit) {
+        // Administrators see resolved and archived records too — that is the point
+        // of the master log.
+        return itemService.feed(CurrentUser.require(), type, category, null, query, true, page, limit);
     }
 
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<?> deleteItem(@PathVariable Integer id) {
-        Item item = itemRepository.findById(id).orElse(null);
-        if (item == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Item not found"));
-        }
+    public MessageResponse deleteItem(@PathVariable Long id) {
+        itemService.delete(id, CurrentUser.require());
+        return new MessageResponse("Item removed.");
+    }
 
-        claimRepository.findByItemId(id).forEach(c -> claimRepository.delete(c));
-        itemRepository.delete(item);
+    /** Records a disposal decision for an item nobody collected. */
+    @PostMapping("/items/{id}/archive")
+    public MessageResponse archiveItem(@PathVariable Long id,
+                                       @RequestParam String disposition,
+                                       @RequestParam(required = false) String note) {
+        retentionService.archive(id, CurrentUser.require(), disposition, note);
+        return new MessageResponse("Item archived as: " + disposition + ".");
+    }
 
-        return ResponseEntity.ok(Map.of("message", "Item deleted by admin"));
+    // --- claims and disputes -------------------------------------------------
+
+    @GetMapping("/claims")
+    public PageResponse<ClaimResponse> claims(@RequestParam(required = false) String status,
+                                              @RequestParam(defaultValue = "1") int page,
+                                              @RequestParam(defaultValue = "25") int limit) {
+        return adminService.claims(CurrentUser.require(), status, page, limit);
+    }
+
+    @GetMapping("/disputes")
+    public List<ClaimResponse> disputes() {
+        return adminService.disputes(CurrentUser.require());
+    }
+
+    @PostMapping("/claims/{id}/resolve")
+    public ClaimResponse resolve(@PathVariable Long id,
+                                 @Valid @RequestBody ResolveDisputeRequest request) {
+        return claimService.resolveDispute(id, request, CurrentUser.require());
     }
 
     @PostMapping("/claims/{id}/flag")
-    public ResponseEntity<?> flagClaim(@PathVariable Integer id) {
-        Claim claim = claimRepository.findById(id).orElse(null);
-        if (claim == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Claim not found"));
-        }
+    public ClaimResponse flag(@PathVariable Long id,
+                              @RequestParam(defaultValue = "true") boolean flagged) {
+        return adminService.flag(id, CurrentUser.require(), flagged);
+    }
 
-        claim.setFlagged(true);
-        claimRepository.save(claim);
+    // --- evidence -----------------------------------------------------------
 
-        return ResponseEntity.ok(Map.of("message", "Claim flagged for review"));
+    @GetMapping("/audit")
+    public PageResponse<AuditEventResponse> audit(@RequestParam(defaultValue = "1") int page,
+                                                  @RequestParam(defaultValue = "50") int limit) {
+        return adminService.auditTrail(CurrentUser.require(), page, limit);
+    }
+
+    @GetMapping("/claims/{id}/history")
+    public List<AuditEventResponse> claimHistory(@PathVariable Long id) {
+        return adminService.claimHistory(id, CurrentUser.require());
+    }
+
+    // --- members ------------------------------------------------------------
+
+    @GetMapping("/members")
+    public PageResponse<UserDto> members(@RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(defaultValue = "25") int limit) {
+        return adminService.members(CurrentUser.require(), page, limit);
+    }
+
+    @PostMapping("/members/{id}/role")
+    public UserDto setRole(@PathVariable Long id, @RequestParam String role) {
+        return adminService.setRole(id, role, CurrentUser.require());
+    }
+
+    @PostMapping("/members/{id}/suspend")
+    public UserDto setSuspended(@PathVariable Long id,
+                                @RequestParam(defaultValue = "true") boolean suspended) {
+        return adminService.setSuspended(id, suspended, CurrentUser.require());
     }
 }

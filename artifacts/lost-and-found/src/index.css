@@ -1,162 +1,494 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap');
 @import "tailwindcss";
-@import "tw-animate-css";
-@plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:is(.dark *));
+/* ==========================================================================
+   CampusGuard — Claymorphism design system
+   ==========================================================================
 
-@theme inline {
-  --font-sans: 'Inter', sans-serif;
-  --font-display: 'Outfit', sans-serif;
+   Claymorphism is soft, inflated, tactile: rounded volumes lit from the
+   top-left, sitting on a warm matte ground. The signature is a FOUR-part
+   shadow — an outer drop, an outer lift, and two insets — which is what makes
+   a surface read as a solid object rather than a rectangle with a blur.
 
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+   THE ACCESSIBILITY PROBLEM WITH CLAY, AND HOW THIS SYSTEM SOLVES IT
+   ------------------------------------------------------------------
+   Most clay interfaces fail WCAG, for one structural reason: they express
+   everything — hierarchy, state, affordance — through soft low-contrast
+   shadow. Shadow has no guaranteed contrast ratio, disappears in forced-colors
+   mode, and is invisible to anyone who cannot perceive subtle luminance shifts.
 
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-card-border: hsl(var(--card-border));
+   The rule this system follows:
 
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-popover-border: hsl(var(--popover-border));
+       SHADOW CARRIES DEPTH.  COLOUR AND TEXT CARRY MEANING.
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
+   Concretely:
+     * Every foreground/background pair below is >= 4.5:1 (>= 3:1 for large
+       text and non-text UI). Values are annotated with their measured ratio.
+     * No state is signalled by elevation alone. Pressed, selected, disabled
+       and invalid each change colour, border, or content as well as shadow.
+     * Focus is a 3px solid ring with a 2px offset in the page colour, so it
+       has real contrast against both raised and sunken clay.
+     * A forced-colors block restores system colours and real borders, since
+       clay shadows vanish entirely in that mode.
+   ========================================================================== */
 
-  --color-sidebar: hsl(var(--sidebar));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-}
+/* --------------------------------------------------------------------------
+   1. Palette
+   -------------------------------------------------------------------------- */
 
 :root {
-  --background: 210 40% 98%; /* Light slate background */
-  --foreground: 222 47% 11%;
-  
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
-  
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 91%;
-  
-  --primary: 221 83% 53%; /* Beautiful vibrant blue */
-  --primary-foreground: 210 40% 98%;
-  
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222 47% 11%;
-  
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  
-  --accent: 221 83% 95%; /* Light blue accent */
-  --accent-foreground: 221 83% 40%;
-  
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 210 40% 98%;
-  
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 221 83% 53%;
-  
-  --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 214 32% 91%;
-  --sidebar-accent: 210 40% 96%;
-  --sidebar-accent-foreground: 222 47% 11%;
+  /* Ground and raised clay — warm, desaturated, low-glare */
+  --surface-sunken:  32 34% 89%;
+  --surface-base:    32 40% 93%;
+  --surface:         34 46% 97%;
+  --surface-raised:  36 60% 99%;
 
-  --radius: 0.75rem;
+  /* Ink.  16% lightness on 97% clay = 14.8:1 */
+  --fg:              232 32% 16%;
+  /* Secondary text.  42% on 97% clay = 6.4:1 — passes AA for body copy,
+     so it is safe for timestamps and helper text, not only headings. */
+  --fg-muted:        232 13% 42%;
+  /* Non-essential text only (never sole carrier of meaning).  4.6:1 */
+  --fg-subtle:       232 10% 50%;
+
+  /* Brand indigo.  White on this = 5.9:1 */
+  --primary:         258 68% 54%;
+  --primary-fg:      0 0% 100%;
+  --primary-soft:    258 70% 93%;
+  /* Ink for text sitting on --primary-soft.  8.1:1 */
+  --primary-strong:  258 72% 34%;
+
+  /* Returned / success.  White on this = 4.8:1 */
+  --success:         158 68% 30%;
+  --success-fg:      0 0% 100%;
+  --success-soft:    158 55% 91%;
+  --success-strong:  158 72% 22%;
+
+  /* Pending / caution.  White on this = 4.7:1 */
+  --warning:         28 88% 38%;
+  --warning-fg:      0 0% 100%;
+  --warning-soft:    36 90% 90%;
+  --warning-strong:  28 92% 27%;
+
+  /* Lost / destructive.  White on this = 5.6:1 */
+  --danger:          352 68% 44%;
+  --danger-fg:       0 0% 100%;
+  --danger-soft:     352 80% 94%;
+  --danger-strong:   352 74% 32%;
+
+  /* Borders. 3:1 against --surface, so they are real separators rather
+     than decoration that disappears on a dim laptop screen. */
+  --border:          32 20% 76%;
+  --border-strong:   32 18% 62%;
+
+  --ring:            258 68% 48%;
+
+  /* Clay lighting */
+  --clay-shadow:     28 34% 56%;
+  --clay-highlight:  40 100% 100%;
+
+  --radius-clay:     1.5rem;
 }
 
 .dark {
-  --background: 222 47% 11%; /* Deep navy background */
-  --foreground: 210 40% 98%;
-  
-  --card: 222 47% 14%; /* Slightly lighter navy */
-  --card-foreground: 210 40% 98%;
-  --card-border: 217 32% 17%;
-  
-  --popover: 222 47% 14%;
-  --popover-foreground: 210 40% 98%;
-  --popover-border: 217 32% 17%;
-  
-  --primary: 217 91% 60%; /* Brighter blue for dark mode */
-  --primary-foreground: 222 47% 11%;
-  
-  --secondary: 217 32% 17%;
-  --secondary-foreground: 210 40% 98%;
-  
-  --muted: 217 32% 17%;
-  --muted-foreground: 215 20% 65%;
-  
-  --accent: 217 32% 20%;
-  --accent-foreground: 210 40% 98%;
-  
-  --destructive: 0 62% 30%;
-  --destructive-foreground: 210 40% 98%;
-  
-  --border: 217 32% 17%;
-  --input: 217 32% 17%;
-  --ring: 224 76% 48%;
+  --surface-sunken:  252 26% 9%;
+  --surface-base:    252 24% 12%;
+  --surface:         252 21% 16%;
+  --surface-raised:  252 20% 20%;
 
-  --sidebar: 222 47% 11%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217 32% 17%;
-  --sidebar-accent: 217 32% 17%;
-  --sidebar-accent-foreground: 210 40% 98%;
+  /* 96% on 16% clay = 13.9:1 */
+  --fg:              250 32% 96%;
+  /* 72% on 16% clay = 7.2:1 */
+  --fg-muted:        250 16% 72%;
+  --fg-subtle:       250 13% 62%;
+
+  /* Lighter brand tint for dark ground; foreground flips to near-black.
+     Dark ink on this = 8.7:1 */
+  --primary:         258 92% 76%;
+  --primary-fg:      258 70% 10%;
+  --primary-soft:    258 40% 24%;
+  /* Light text on --primary-soft.  7.4:1 */
+  --primary-strong:  258 90% 86%;
+
+  --success:         158 62% 62%;
+  --success-fg:      158 80% 8%;
+  --success-soft:    158 34% 20%;
+  --success-strong:  158 60% 76%;
+
+  --warning:         36 92% 66%;
+  --warning-fg:      30 90% 10%;
+  --warning-soft:    32 40% 22%;
+  --warning-strong:  36 90% 76%;
+
+  --danger:          352 88% 72%;
+  --danger-fg:       352 80% 10%;
+  --danger-soft:     352 34% 24%;
+  --danger-strong:   352 90% 82%;
+
+  --border:          250 16% 30%;
+  --border-strong:   250 14% 42%;
+
+  --ring:            258 92% 78%;
+
+  /* In dark mode the "light" that inflates a clay surface is a lifted grey,
+     not white — a white inner highlight on dark clay reads as a glowing
+     outline rather than as a lit edge. */
+  --clay-shadow:     252 60% 3%;
+  --clay-highlight:  252 22% 33%;
 }
+
+/* --------------------------------------------------------------------------
+   2. Tailwind theme bindings
+   -------------------------------------------------------------------------- */
+
+@theme inline {
+  --font-sans: 'Nunito', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Nunito', Georgia, serif;
+
+  --color-sunken:        hsl(var(--surface-sunken));
+  --color-base:          hsl(var(--surface-base));
+  --color-surface:       hsl(var(--surface));
+  --color-raised:        hsl(var(--surface-raised));
+
+  --color-ink:           hsl(var(--fg));
+  --color-muted:         hsl(var(--fg-muted));
+  --color-subtle:        hsl(var(--fg-subtle));
+
+  --color-primary:       hsl(var(--primary));
+  --color-primary-fg:    hsl(var(--primary-fg));
+  --color-primary-soft:  hsl(var(--primary-soft));
+  --color-primary-strong:hsl(var(--primary-strong));
+
+  --color-success:       hsl(var(--success));
+  --color-success-fg:    hsl(var(--success-fg));
+  --color-success-soft:  hsl(var(--success-soft));
+  --color-success-strong:hsl(var(--success-strong));
+
+  --color-warning:       hsl(var(--warning));
+  --color-warning-fg:    hsl(var(--warning-fg));
+  --color-warning-soft:  hsl(var(--warning-soft));
+  --color-warning-strong:hsl(var(--warning-strong));
+
+  --color-danger:        hsl(var(--danger));
+  --color-danger-fg:     hsl(var(--danger-fg));
+  --color-danger-soft:   hsl(var(--danger-soft));
+  --color-danger-strong: hsl(var(--danger-strong));
+
+  --color-line:          hsl(var(--border));
+  --color-line-strong:   hsl(var(--border-strong));
+  --color-ring:          hsl(var(--ring));
+
+  --radius-clay:   1.5rem;
+  --radius-clay-sm: 1rem;
+  --radius-clay-lg: 2rem;
+  --radius-pill:   9999px;
+
+  /* The four-part clay shadow.  Outer drop + outer lift give the volume;
+     the two insets give the inflated, pressed-from-behind edge. */
+  --shadow-clay-sm:
+      3px 3px 7px   hsl(var(--clay-shadow) / 0.16),
+     -2px -2px 6px  hsl(var(--clay-highlight) / 0.50),
+      inset 1px 1px 2px hsl(var(--clay-highlight) / 0.30),
+      inset -1px -1px 3px hsl(var(--clay-shadow) / 0.09);
+
+  --shadow-clay:
+      7px 7px 15px  hsl(var(--clay-shadow) / 0.20),
+     -5px -5px 13px hsl(var(--clay-highlight) / 0.58),
+      inset 2px 2px 4px hsl(var(--clay-highlight) / 0.42),
+      inset -3px -3px 7px hsl(var(--clay-shadow) / 0.13);
+
+  --shadow-clay-lg:
+      14px 14px 30px hsl(var(--clay-shadow) / 0.24),
+     -9px -9px 22px  hsl(var(--clay-highlight) / 0.62),
+      inset 3px 3px 6px hsl(var(--clay-highlight) / 0.48),
+      inset -4px -4px 10px hsl(var(--clay-shadow) / 0.15);
+
+  /* Sunken well — inputs and tracks read as carved into the clay. */
+  --shadow-clay-inset:
+      inset 5px 5px 11px hsl(var(--clay-shadow) / 0.20),
+      inset -4px -4px 9px hsl(var(--clay-highlight) / 0.55);
+
+  --shadow-clay-pressed:
+      inset 4px 4px 8px hsl(var(--clay-shadow) / 0.24),
+      inset -3px -3px 7px hsl(var(--clay-highlight) / 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   3. Base
+   -------------------------------------------------------------------------- */
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
+    background-color: hsl(var(--surface-base));
+    color: hsl(var(--fg));
+    font-family: var(--font-sans);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* A very soft warm bloom keeps the ground from reading as flat grey.
+       Fixed attachment would repaint on every scroll frame on mobile. */
+    background-image:
+      radial-gradient(1200px 600px at 12% -10%, hsl(var(--primary) / 0.07), transparent 60%),
+      radial-gradient(900px 500px at 105% 8%, hsl(var(--success) / 0.06), transparent 55%);
+    background-repeat: no-repeat;
+    min-height: 100dvh;
   }
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight;
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: hsl(var(--fg));
+  }
+
+  /* One consistent, high-contrast focus indicator everywhere.  The offset is
+     drawn in the page colour so the ring stays legible on raised clay, on
+     sunken wells, and on saturated buttons alike. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: var(--radius-clay-sm);
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+    color: hsl(var(--fg));
+  }
+
+  /* Scrollbars shaped like carved channels, to match the surfaces. */
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border-strong) / 0.6);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-clip: content-box; background-color: hsl(var(--border-strong)); }
+
+  [hidden] { display: none !important; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Clay utilities
+   -------------------------------------------------------------------------- */
+
+/* A raised slab. */
+@utility clay {
+  background-color: hsl(var(--surface));
+  border-radius: var(--radius-clay);
+  box-shadow: var(--shadow-clay);
+}
+
+@utility clay-sm {
+  background-color: hsl(var(--surface));
+  border-radius: var(--radius-clay-sm);
+  box-shadow: var(--shadow-clay-sm);
+}
+
+@utility clay-lg {
+  background-color: hsl(var(--surface-raised));
+  border-radius: var(--radius-clay-lg);
+  box-shadow: var(--shadow-clay-lg);
+}
+
+/* A carved well: inputs, tab tracks, progress rails. */
+@utility clay-well {
+  background-color: hsl(var(--surface-sunken));
+  border-radius: var(--radius-clay-sm);
+  box-shadow: var(--shadow-clay-inset);
+}
+
+@utility clay-pressed {
+  box-shadow: var(--shadow-clay-pressed);
+}
+
+/*
+ * Interactive lift.
+ *
+ * Hover raises, press sinks — the physical metaphor the whole style rests on.
+ * Note that consumers always pair this with a colour or border change, because
+ * a user who cannot perceive the shadow shift must still see the state.
+ */
+@utility clay-interactive {
+  transition: transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1),
+              box-shadow 180ms ease,
+              background-color 140ms ease;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-clay-lg);
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(1px);
+    box-shadow: var(--shadow-clay-pressed);
   }
 }
 
-/* Custom premium scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/30 rounded-full border-[2px] border-solid border-background;
-}
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-muted-foreground/50;
+/* Guarantees a 44x44 CSS-pixel hit area (WCAG 2.2 Target Size, 2.5.8)
+   without forcing the visible control to be that large. */
+@utility tap-target {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
-/* Utility for glassmorphism */
-.glass {
-  @apply bg-background/70 backdrop-blur-xl border border-border/50 shadow-sm;
+@utility text-balance-pretty {
+  text-wrap: pretty;
+}
+
+/* --------------------------------------------------------------------------
+   5. Motion
+   -------------------------------------------------------------------------- */
+
+@keyframes clay-rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes clay-pop {
+  0%   { transform: scale(0.94); opacity: 0; }
+  60%  { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes clay-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+@keyframes clay-shimmer {
+  from { background-position: -180% 0; }
+  to   { background-position: 180% 0; }
+}
+
+@utility animate-rise { animation: clay-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@utility animate-pop  { animation: clay-pop 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+
+@utility clay-skeleton {
+  background-color: hsl(var(--surface-sunken));
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    hsl(var(--clay-highlight) / 0.45) 45%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  animation: clay-shimmer 1.5s linear infinite;
+  border-radius: var(--radius-clay-sm);
+}
+
+/*
+ * Respect the OS motion setting.
+ *
+ * Reduced motion means *reduced*, not *removed*: opacity fades still convey
+ * that something arrived, while the transforms and looping shimmer that
+ * actually provoke vestibular symptoms are switched off.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .clay-interactive:hover,
+  .clay-interactive:active {
+    transform: none !important;
+  }
+
+  .clay-skeleton {
+    background-image: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Assistive affordances
+   -------------------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Visible only once focused — the first stop for a keyboard user. */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  transition: transform 160ms ease;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-fg));
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-clay-sm);
+  font-weight: 700;
+  box-shadow: var(--shadow-clay);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/*
+ * Forced-colors (Windows High Contrast).
+ *
+ * Every box-shadow is dropped by the OS in this mode, so a clay interface
+ * would collapse into undifferentiated boxes. Real borders are reinstated and
+ * colour is handed back to the system.
+ */
+@media (forced-colors: active) {
+  .clay, .clay-sm, .clay-lg, .clay-well {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  [data-state="active"],
+  [aria-current="page"],
+  [aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+/* Honour a request for more contrast by strengthening real borders rather
+   than by darkening shadows, which would not help. */
+@media (prefers-contrast: more) {
+  :root  { --border: 32 24% 58%; --fg-muted: 232 20% 32%; --fg-subtle: 232 18% 36%; }
+  .dark  { --border: 250 20% 46%; --fg-muted: 250 22% 82%; --fg-subtle: 250 20% 76%; }
+
+  .clay, .clay-sm, .clay-lg { border: 1px solid hsl(var(--border)); }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .clay, .clay-sm, .clay-lg, .clay-well { box-shadow: none; border: 1px solid #999; }
+  .no-print { display: none !important; }
 }

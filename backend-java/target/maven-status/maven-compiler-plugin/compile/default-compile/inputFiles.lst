@@ -1,28 +1,71 @@
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\dto\ClaimDto.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\Conversation.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\MessageRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\Otp.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\AuthController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\ClaimMessageRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\Claim.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\ItemController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\config\SecurityConfig.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\dto\ItemDto.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\security\JwtAuthenticationFilter.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\ConversationRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\ItemRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\ClaimController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\UserRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\dto\AdminDto.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\AdminController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\User.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\dto\AuthDto.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\Item.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\ClaimRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\HealthController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\CollegeConnectApplication.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\security\JwtTokenProvider.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\controller\ChatController.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\repository\OtpRepository.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\ClaimMessage.java
-D:\College-Connect\College-Connect\backend-java\src\main\java\com\collegeconnect\backend\model\Message.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\config\WebConfig.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\MatchSuggestionRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\MatchSuggestion.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\AdminController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\NotificationRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\security\JwtAuthenticationFilter.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\EmailOtp.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\CampusGuardApplication.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\EmailOtpRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Role.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\AuthController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\NotificationType.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\ItemService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\ZoneRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Claim.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\config\StartupConfig.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\PlatformController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\AuditService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\AttachmentRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\AdminService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Attachment.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\MatchService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\ClaimStatus.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\TrustLedger.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\ClaimMessage.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\ClaimMessageRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\AuditEvent.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\OrganizationRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\NotificationService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\security\CurrentUser.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\config\AppProperties.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\dto\ApiDtos.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\AnalyticsService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\exception\GlobalExceptionHandler.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\DemoDataSeeder.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\SupportService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Item.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\security\CsrfCookieFilter.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\ClaimController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\AttemptRecorder.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\ClaimService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\CodeGenerator.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\dto\ClaimDtos.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\AuthService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\EmailService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\ClaimRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\dto\ItemDtos.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Zone.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\User.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\ItemStatus.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\security\RateLimitFilter.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\PublicController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\StorageService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\security\JwtTokenProvider.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\ItemController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Notification.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\OtpPurpose.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\ItemType.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\model\Organization.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\config\WebSocketConfig.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\AuditEventRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\ItemRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\dto\PlatformDtos.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\TrustLedgerRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\dto\AuthDtos.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\config\SecurityConfig.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\RetentionService.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\repository\UserRepository.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\controller\DeskController.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\exception\ApiException.java
+C:\Users\mahendhar\OneDrive\Desktop\capus gaurd\CampusGuard\backend-java\src\main\java\com\collegeconnect\backend\service\TrustService.java

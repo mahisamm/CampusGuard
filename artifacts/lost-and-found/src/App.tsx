@@ -1,99 +1,147 @@
-import { Switch, Route, Router as WouterRouter, useLocation, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider, useAuth } from "./hooks/use-auth";
-import { AppLayout } from "./components/layout/app-layout";
-import { Loader2 } from "lucide-react";
+import { lazy, Suspense, type ComponentType } from "react";
+import { Redirect, Route, Router, Switch, useLocation } from "wouter";
+import { AppShell } from "@/components/app/app-shell";
+import { ErrorBoundary } from "@/components/app/error-boundary";
+import { ThemeProvider } from "@/components/app/theme";
+import { LoadingPanel } from "@/components/clay/feedback";
+import { ToastProvider } from "@/components/clay/toast";
+import { ApiError } from "@/lib/api";
+import { useMe } from "@/lib/queries";
+import { RealtimeProvider } from "@/lib/realtime";
+import type { User } from "@/lib/types";
 
-// Pages
-import NotFound from "@/pages/not-found";
-import LandingPage from "./pages/landing";
-import LoginPage from "./pages/auth/login";
-import RegisterPage from "./pages/auth/register";
-import FeedPage from "./pages/feed";
-import ReportPage from "./pages/report";
-import ItemDetailPage from "./pages/item-detail";
-import ClaimVerifyPage from "./pages/claim-verify";
-import ActivityPage from "./pages/activity";
-import AdminDashboard from "./pages/admin";
-import ChatPage from "./pages/chat";
+import LandingPage from "@/pages/landing";
+import LoginPage from "@/pages/auth/login";
+import RegisterPage from "@/pages/auth/register";
+import VerifyPage from "@/pages/auth/verify";
+import FeedPage from "@/pages/feed";
+import NotFoundPage from "@/pages/not-found";
 
-const queryClient = new QueryClient();
+// Heavier screens are split out so the first paint after sign-in does not carry
+// the charting library or the admin console with it.
+const ReportPage = lazy(() => import("@/pages/report"));
+const ItemDetailPage = lazy(() => import("@/pages/item-detail"));
+const ClaimPage = lazy(() => import("@/pages/claim"));
+const ActivityPage = lazy(() => import("@/pages/activity"));
+const MatchesPage = lazy(() => import("@/pages/matches"));
+const LeaderboardPage = lazy(() => import("@/pages/leaderboard"));
+const SupportPage = lazy(() => import("@/pages/support"));
+const SettingsPage = lazy(() => import("@/pages/settings"));
+const DeskPage = lazy(() => import("@/pages/desk"));
+const AdminPage = lazy(() => import("@/pages/admin"));
 
-// Protected Route Wrapper
-function ProtectedRoute({ component: Component, requireAdmin = false }: { component: any, requireAdmin?: boolean }) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      // Retrying a 401 or a 403 just delays the inevitable and doubles the
+      // load on an endpoint that has already refused.
+      retry: (failureCount, error) => {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+        return failureCount < 2;
+      },
+    },
+  },
+});
 
-  if (isLoading) {
-    return <div className="h-screen w-full flex items-center justify-center bg-background"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
-  }
-
-  if (!isAuthenticated) {
-    return <Redirect to="/login" />;
-  }
-
-  if (requireAdmin && !user?.isAdmin) {
-    return <Redirect to="/feed" />;
-  }
-
+export default function App() {
   return (
-    <AppLayout>
-      <Component />
-    </AppLayout>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <ToastProvider>
+            <Router base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Routes />
+            </Router>
+          </ToastProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={LandingPage} />
-      <Route path="/login" component={LoginPage} />
-      <Route path="/register" component={RegisterPage} />
-      
-      {/* Protected Routes wrapped in Layout */}
-      <Route path="/feed">
-        {() => <ProtectedRoute component={FeedPage} />}
-      </Route>
-      <Route path="/report">
-        {() => <ProtectedRoute component={ReportPage} />}
-      </Route>
-      <Route path="/item/:id">
-        {() => <ProtectedRoute component={ItemDetailPage} />}
-      </Route>
-      <Route path="/claim/:id">
-        {() => <ProtectedRoute component={ClaimVerifyPage} />}
-      </Route>
-      <Route path="/activity">
-        {() => <ProtectedRoute component={ActivityPage} />}
-      </Route>
-      <Route path="/chat">
-        {() => <ProtectedRoute component={ChatPage} />}
-      </Route>
-      
-      {/* Admin Route */}
-      <Route path="/admin">
-        {() => <ProtectedRoute component={AdminDashboard} requireAdmin={true} />}
-      </Route>
+function Routes() {
+  const { data: user, isPending } = useMe();
+  const [location] = useLocation();
 
-      <Route component={NotFound} />
-    </Switch>
+  if (isPending) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <LoadingPanel label="Signing you in" />
+      </div>
+    );
+  }
+
+  // --- signed out ---------------------------------------------------------
+  if (!user) {
+    return (
+      <Switch>
+        <Route path="/" component={LandingPage} />
+        <Route path="/login" component={LoginPage} />
+        <Route path="/register" component={RegisterPage} />
+        <Route path="/verify" component={VerifyPage} />
+        {/*
+          Preserve where they were headed so the sign-in returns them there
+          rather than dumping everyone on the feed.
+        */}
+        <Route>
+          <Redirect to={`/login?next=${encodeURIComponent(location)}`} replace />
+        </Route>
+      </Switch>
+    );
+  }
+
+  // --- signed in ----------------------------------------------------------
+  return (
+    <RealtimeProvider enabled>
+      <AppShell user={user}>
+        <Suspense fallback={<LoadingPanel />}>
+          <Switch>
+            <Route path="/">
+              <Redirect to="/feed" replace />
+            </Route>
+            <Route path="/login">
+              <Redirect to="/feed" replace />
+            </Route>
+            <Route path="/register">
+              <Redirect to="/feed" replace />
+            </Route>
+
+            <Route path="/feed" component={FeedPage} />
+            <Route path="/report" component={ReportPage} />
+            <Route path="/matches" component={MatchesPage} />
+            <Route path="/activity" component={ActivityPage} />
+            <Route path="/leaderboard" component={LeaderboardPage} />
+
+            <Route path="/item/:id">{() => <ItemDetailPage user={user} />}</Route>
+            <Route path="/claim/:id">{() => <ClaimPage user={user} />}</Route>
+            <Route path="/support">{() => <SupportPage user={user} />}</Route>
+            <Route path="/settings">{() => <SettingsPage user={user} />}</Route>
+
+            <Route path="/desk">
+              {() => <RoleGate allowed={user.isStaff} component={DeskPage} />}
+            </Route>
+            <Route path="/admin">
+              {() => <RoleGate allowed={user.isAdmin} component={() => <AdminPage user={user} />} />}
+            </Route>
+
+            <Route component={NotFoundPage} />
+          </Switch>
+        </Suspense>
+      </AppShell>
+    </RealtimeProvider>
   );
 }
 
-function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AuthProvider>
-            <Router />
-          </AuthProvider>
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
-  );
+/**
+ * Client-side role gate.
+ *
+ * Convenience only — every one of these routes is independently enforced on the
+ * server, so hiding the link is a courtesy and not the security boundary.
+ */
+function RoleGate({ allowed, component: Component }: { allowed: boolean; component: ComponentType }) {
+  if (!allowed) return <Redirect to="/feed" replace />;
+  return <Component />;
 }
-
-export default App;

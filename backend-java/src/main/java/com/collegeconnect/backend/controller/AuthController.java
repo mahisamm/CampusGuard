@@ -1,123 +1,112 @@
 package com.collegeconnect.backend.controller;
 
-import com.collegeconnect.backend.dto.AuthDto;
-import com.collegeconnect.backend.model.User;
-import com.collegeconnect.backend.repository.UserRepository;
-import com.collegeconnect.backend.security.JwtTokenProvider;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import com.collegeconnect.backend.config.AppProperties;
+import com.collegeconnect.backend.dto.ApiDtos.MessageResponse;
+import com.collegeconnect.backend.dto.AuthDtos.*;
+import com.collegeconnect.backend.security.CurrentUser;
+import com.collegeconnect.backend.service.AuthService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.time.Duration;
 
 @RestController
 @RequestMapping("/api/auth")
+@Validated
 public class AuthController {
 
-    private static final List<String> COLLEGE_EMAIL_DOMAINS = Arrays.asList("edu", "ac.in", "edu.in", "college.edu");
+    private final AuthService authService;
+    private final AppProperties props;
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JwtTokenProvider tokenProvider;
-
-    private boolean isCollegeEmail(String email) {
-        if (!email.contains("@")) return false;
-        String domain = email.split("@")[1];
-        return COLLEGE_EMAIL_DOMAINS.stream().anyMatch(domain::endsWith) ||
-                domain.contains("college") || domain.contains("university") || domain.contains("edu");
-    }
-
-    private void setJwtCookie(HttpServletResponse response, String token) {
-        Cookie cookie = new Cookie("jwtToken", token);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(true); // Enabled for Render HTTPS
-        cookie.setPath("/");
-        cookie.setMaxAge(7 * 24 * 60 * 60);
-        response.addCookie(cookie);
+    public AuthController(AuthService authService, AppProperties props) {
+        this.authService = authService;
+        this.props = props;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody AuthDto.RegisterRequest request, HttpServletResponse response) {
-        if (request.getName() == null || request.getEmail() == null || request.getPassword() == null || request.getRole() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "All fields are required"));
-        }
-
-        if (!isCollegeEmail(request.getEmail())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Please use your official college email address"));
-        }
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email already registered. Please login."));
-        }
-
-        User user = new User();
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setRole(request.getRole());
-        user.setIsAdmin("admin".equalsIgnoreCase(request.getRole()));
-        user.setIsVerified(true);
-        
-        userRepository.save(user);
-
-        String jwt = tokenProvider.generateToken(user.getId(), user.getEmail());
-        setJwtCookie(response, jwt);
-
-        return ResponseEntity.ok(new AuthDto.AuthResponse(AuthDto.UserDto.fromEntity(user), "Registration successful!", jwt));
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.ok(authService.register(request));
     }
 
+    @PostMapping("/verify-registration")
+    public ResponseEntity<AuthResponse> verifyRegistration(@Valid @RequestBody VerifyOtpRequest request) {
+        AuthService.SignInResult result = authService.verifyRegistration(request);
+        return withSessionCookie(result);
+    }
+
+    /**
+     * Password check.
+     *
+     * <p>Returns either a completed sign-in or a "code required" response when the
+     * account has two-step verification enabled, so the client branches on one field
+     * rather than on a status code.
+     */
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody AuthDto.LoginRequest request, HttpServletResponse response) {
-        if (request.getEmail() == null || request.getPassword() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email and password are required"));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        Object outcome = authService.login(request);
+        if (outcome instanceof AuthService.SignInResult result) {
+            return withSessionCookie(result);
         }
+        return ResponseEntity.ok((AuthResponse) outcome);
+    }
 
-        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
-        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid email or password"));
-        }
-
-        if (!user.getIsVerified()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Please verify your email first"));
-        }
-
-        String jwt = tokenProvider.generateToken(user.getId(), user.getEmail());
-        setJwtCookie(response, jwt);
-
-        return ResponseEntity.ok(new AuthDto.AuthResponse(AuthDto.UserDto.fromEntity(user), "Login successful!", jwt));
+    @PostMapping("/verify-login")
+    public ResponseEntity<AuthResponse> verifyLogin(@Valid @RequestBody VerifyOtpRequest request) {
+        return withSessionCookie(authService.verifyLogin(request));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletResponse response) {
-        Cookie cookie = new Cookie("jwtToken", null);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
-        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    public ResponseEntity<MessageResponse> logout() {
+        // Max-age zero with an identical name/path is what actually removes it;
+        // simply not sending a new cookie leaves the old one live for a week.
+        ResponseCookie cleared = buildCookie("", Duration.ZERO);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .body(new MessageResponse("Signed out."));
     }
 
     @GetMapping("/me")
-    public ResponseEntity<?> me() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Not authenticated"));
-        }
+    public ResponseEntity<UserDto> me() {
+        return ResponseEntity.ok(UserDto.from(CurrentUser.require()));
+    }
 
-        User user = (User) authentication.getPrincipal();
-        return ResponseEntity.ok(AuthDto.UserDto.fromEntity(user));
+    @PostMapping("/mfa")
+    public ResponseEntity<UserDto> setMfa(@RequestParam boolean enabled) {
+        return ResponseEntity.ok(authService.toggleMfa(CurrentUser.require(), enabled));
+    }
+
+    private ResponseEntity<AuthResponse> withSessionCookie(AuthService.SignInResult result) {
+        ResponseCookie cookie = buildCookie(result.token(), props.getJwt().getTtl());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(result.response());
+    }
+
+    /**
+     * The session cookie.
+     *
+     * <p>HttpOnly puts it out of reach of any script on the page, which is the whole
+     * reason not to keep the token in {@code localStorage}. {@code SameSite=Lax}
+     * means it is not attached to cross-site form posts, so it is not usable as a
+     * CSRF vector even before the token check.
+     */
+    private ResponseCookie buildCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(props.getJwt().getCookieName(), value)
+                .httpOnly(true)
+                .secure(props.getJwt().isSecureCookie())
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(maxAge)
+                .build();
+    }
+
+    /** Simple readiness signal the client can call before rendering. */
+    public record HealthPing(@NotBlank String status) {
     }
 }

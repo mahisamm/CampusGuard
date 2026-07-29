@@ -1,147 +1,121 @@
 package com.collegeconnect.backend.controller;
 
-import com.collegeconnect.backend.dto.ItemDto;
-import com.collegeconnect.backend.model.Item;
-import com.collegeconnect.backend.model.User;
-import com.collegeconnect.backend.repository.ClaimRepository;
-import com.collegeconnect.backend.repository.ItemRepository;
-import com.collegeconnect.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.*;
+import com.collegeconnect.backend.dto.ApiDtos.MessageResponse;
+import com.collegeconnect.backend.dto.ApiDtos.PageResponse;
+import com.collegeconnect.backend.dto.ItemDtos.*;
+import com.collegeconnect.backend.dto.PlatformDtos.MatchResponse;
+import com.collegeconnect.backend.exception.ApiException;
+import com.collegeconnect.backend.model.Attachment;
+import com.collegeconnect.backend.security.CurrentUser;
+import com.collegeconnect.backend.service.ItemService;
+import com.collegeconnect.backend.service.MatchService;
+import com.collegeconnect.backend.service.StorageService;
+import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/items")
+@RequestMapping("/api")
 public class ItemController {
 
-    @Autowired
-    private ItemRepository itemRepository;
+    private final ItemService itemService;
+    private final StorageService storageService;
+    private final MatchService matchService;
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private ClaimRepository claimRepository;
-
-    private User getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof User) {
-            return (User) auth.getPrincipal();
-        }
-        return null;
+    public ItemController(ItemService itemService,
+                          StorageService storageService,
+                          MatchService matchService) {
+        this.itemService = itemService;
+        this.storageService = storageService;
+        this.matchService = matchService;
     }
 
-    @PostMapping("/upload-image")
-    public ResponseEntity<?> uploadImage(@RequestBody ItemDto.ImageUploadRequest request) {
-        if (request.getImageData() == null || request.getMimeType() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "imageData and mimeType are required"));
-        }
-        String imageUrl = "data:" + request.getMimeType() + ";base64," + request.getImageData();
-        return ResponseEntity.ok(new ItemDto.ImageUploadResponse(imageUrl));
-    }
-
-    @GetMapping
-    public ResponseEntity<?> getItems(
+    @GetMapping("/items")
+    public PageResponse<ItemResponse> feed(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) Long zoneId,
+            @RequestParam(required = false, name = "q") String query,
+            @RequestParam(defaultValue = "false") boolean includeResolved,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int limit
-    ) {
-        int pageNum = Math.max(1, page);
-        int limitNum = Math.min(Math.max(1, limit), 50);
-
-        // Simple filtering (ideally with Specifications for complex filters)
-        List<Item> allItems = itemRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-        
-        if (type != null && !type.equals("all")) {
-            allItems = allItems.stream().filter(i -> i.getType().equals(type)).collect(Collectors.toList());
-        }
-        if (category != null) {
-            allItems = allItems.stream().filter(i -> i.getCategory().equals(category)).collect(Collectors.toList());
-        }
-
-        long total = allItems.size();
-        
-        int start = (pageNum - 1) * limitNum;
-        int end = Math.min(start + limitNum, allItems.size());
-        
-        List<Item> pagedItems = start <= end ? allItems.subList(start, end) : List.of();
-
-        List<ItemDto.ItemResponse> responses = pagedItems.stream().map(item -> {
-            long claimCount = claimRepository.findByItemId(item.getId()).size();
-            return ItemDto.ItemResponse.fromEntity(item, claimCount);
-        }).collect(Collectors.toList());
-
-        return ResponseEntity.ok(new ItemDto.PaginatedItemResponse(responses, total, pageNum, limitNum));
+            @RequestParam(defaultValue = "12") int limit) {
+        return itemService.feed(CurrentUser.require(), type, category, zoneId, query,
+                includeResolved, page, limit);
     }
 
-    @PostMapping
-    public ResponseEntity<?> createItem(@RequestBody ItemDto.CreateItemRequest request) {
-        User user = getAuthenticatedUser();
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Not authenticated"));
-        }
-
-        if (request.getType() == null || request.getTitle() == null ||
-            request.getDescription() == null || request.getCategory() == null || request.getLocation() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "All fields are required"));
-        }
-
-        Item item = new Item();
-        item.setType(request.getType());
-        item.setTitle(request.getTitle());
-        item.setDescription(request.getDescription());
-        item.setCategory(request.getCategory());
-        item.setLocation(request.getLocation());
-        item.setImageUrl(request.getImageUrl());
-        item.setStatus("active");
-        item.setReportedBy(user);
-
-        item = itemRepository.save(item);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(ItemDto.ItemResponse.fromEntity(item, 0));
+    @GetMapping("/items/{id}")
+    public ItemResponse get(@PathVariable Long id) {
+        return itemService.get(id, CurrentUser.require());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getItem(@PathVariable Integer id) {
-        Item item = itemRepository.findById(id).orElse(null);
-        if (item == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Item not found"));
-        }
-
-        long claimCount = claimRepository.findByItemId(item.getId()).size();
-        return ResponseEntity.ok(ItemDto.ItemResponse.fromEntity(item, claimCount));
+    @GetMapping("/items/{id}/matches")
+    public List<MatchResponse> matchesForItem(@PathVariable Long id) {
+        var user = CurrentUser.require();
+        // Proves the item is visible to this campus before exposing its pairings.
+        itemService.get(id, user);
+        return matchService.forItem(id, user.getId());
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteItem(@PathVariable Integer id) {
-        User user = getAuthenticatedUser();
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Not authenticated"));
+    @PostMapping("/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ItemResponse create(@Valid @RequestBody CreateItemRequest request) {
+        return itemService.create(request, CurrentUser.require());
+    }
+
+    @DeleteMapping("/items/{id}")
+    public MessageResponse delete(@PathVariable Long id) {
+        itemService.delete(id, CurrentUser.require());
+        return new MessageResponse("Report removed.");
+    }
+
+    @GetMapping("/zones")
+    public List<ZoneResponse> zones() {
+        return itemService.zones(CurrentUser.require());
+    }
+
+    /**
+     * Image upload.
+     *
+     * <p>Multipart rather than base64-in-JSON: a 5 MB photo becomes 6.7 MB of JSON
+     * once encoded, and the previous flow held the whole thing in memory as a string
+     * before writing it to a column that could not hold it.
+     */
+    @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public UploadResponse upload(@RequestParam("file") MultipartFile file) {
+        return storageService.store(file, CurrentUser.require());
+    }
+
+    /**
+     * Serves image bytes.
+     *
+     * <p>Content is immutable once stored, so it carries a long max-age and a strong
+     * ETag; browsers then re-fetch a feed of thirty photos exactly zero times.
+     */
+    @GetMapping("/attachments/{id}")
+    public ResponseEntity<byte[]> attachment(@PathVariable Long id,
+                                             @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
+        var user = CurrentUser.require();
+        Attachment attachment = storageService.find(id, user.getOrganization().getId())
+                .orElseThrow(() -> ApiException.notFound("Image"));
+
+        String etag = "\"" + attachment.getSha256() + "\"";
+        if (etag.equals(ifNoneMatch)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).build();
         }
 
-        Item item = itemRepository.findById(id).orElse(null);
-        if (item == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Item not found"));
-        }
-
-        if (!item.getReportedBy().getId().equals(user.getId()) && !user.getIsAdmin()) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Forbidden"));
-        }
-
-        // Delete associated claims first
-        claimRepository.findByItemId(id).forEach(claim -> claimRepository.delete(claim));
-        
-        itemRepository.delete(item);
-
-        return ResponseEntity.ok(Map.of("message", "Item deleted successfully"));
+        return ResponseEntity.ok()
+                .eTag(etag)
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .contentType(MediaType.parseMediaType(attachment.getContentType()))
+                .contentLength(attachment.getSizeBytes())
+                .body(attachment.getData());
     }
 }

@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:campusguard_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+    clean-disabled: false
+
+campusguard:
+  rate-limit:
+    # The suite signs in dozens of times per class, far beyond what any real
+    # client does. RateLimitTest switches it back on and proves it still fires.
+    enabled: false
+  jwt:
+    # Fixed so tokens are reproducible across a run; never used outside tests.
+    secret: test-only-signing-key-of-sufficient-length-0123456789
+    secure-cookie: false
+  # The seeded campus gives tests a realistic, known starting state.
+  seed-demo: true
+  mail:
+    mode: console
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
+    com.collegeconnect.backend: WARN

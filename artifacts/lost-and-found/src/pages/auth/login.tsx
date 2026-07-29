@@ -1,135 +1,123 @@
-import { Link, useLocation } from "wouter";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useLoginUser } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { motion } from "framer-motion";
-import { ArrowLeft, Loader2, Mail, Lock } from "lucide-react";
-
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid college email"),
-  password: z.string().min(1, "Password is required"),
-});
+import { Eye, EyeOff, LogIn } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Link, useLocation } from "wouter";
+import { Button } from "@/components/clay/button";
+import { Alert } from "@/components/clay/feedback";
+import { Field, Input } from "@/components/clay/field";
+import { useToast } from "@/components/clay/toast";
+import { ApiError } from "@/lib/api";
+import { keys, useLogin } from "@/lib/queries";
+import { AuthLayout } from "./auth-layout";
 
 export default function LoginPage() {
-  const [, setLocation] = useLocation();
+  const [, navigate] = useLocation();
   const queryClient = useQueryClient();
+  const toast = useToast();
+  const login = useLogin();
 
-  const loginMutation = useLoginUser({
-    mutation: {
-      onSuccess: (data: any) => {
-        // Store JWT in localStorage for cross-origin auth on Render
-        if (data?.token) {
-          localStorage.setItem("jwt_token", data.token);
-        }
-        queryClient.invalidateQueries({ queryKey: ["getCurrentUser"] });
-        toast({ title: "Welcome back!" });
-        setLocation("/feed");
-      },
-      onError: (err: any) => {
-        toast({
-          title: "Login failed",
-          description: err?.error || "Invalid email or password",
-          variant: "destructive",
-        });
-      },
-    },
-  });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const form = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
-  });
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    setFieldErrors({});
 
-  const onSubmit = (data: z.infer<typeof loginSchema>) => {
-    loginMutation.mutate({ data });
-  };
+    try {
+      const result = await login.mutateAsync({ email: email.trim(), password });
+
+      // Two-step verification: hand off to the code screen carrying the address.
+      if (result.requiresOtp) {
+        navigate(
+          `/verify?mode=login&email=${encodeURIComponent(email.trim())}` +
+            (result.devOtp ? `&dev=${result.devOtp}` : ""),
+        );
+        return;
+      }
+
+      queryClient.setQueryData(keys.me, result.user);
+      toast.success(result.message);
+      navigate("/feed");
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setFieldErrors(error.fields ?? {});
+        setFormError(error.message);
+      } else {
+        setFormError("Something went wrong. Please try again.");
+      }
+    }
+  }
 
   return (
-    <div className="min-h-screen flex w-full bg-background">
-      {/* Form Side */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 relative">
-        <Link href="/" className="absolute top-8 left-8 p-2 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in with your campus email address."
+      footer={
+        <>
+          New here?{" "}
+          <Link href="/register" className="font-bold text-primary-strong underline underline-offset-4">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        {formError && <Alert tone="danger">{formError}</Alert>}
 
-        <div className="max-w-md w-full">
-          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-            <h2 className="text-3xl font-display font-bold mb-2">Welcome Back</h2>
-            <p className="text-muted-foreground mb-8">Securely access your CampusFind account.</p>
+        <Field label="Campus email" error={fieldErrors.email} required>
+          <Input
+            type="email"
+            name="email"
+            // Lets password managers and mobile keyboards do the right thing.
+            autoComplete="username"
+            inputMode="email"
+            autoFocus
+            placeholder="you@campus.edu"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </Field>
 
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="email">College Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    placeholder="student@college.edu"
-                    className="pl-10 h-12 bg-secondary/50 border-transparent focus:bg-background rounded-xl"
-                    {...form.register("email")}
-                  />
-                </div>
-                {form.formState.errors.email && (
-                  <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
-                )}
-              </div>
+        <Field label="Password" error={fieldErrors.password} required>
+          <div className="relative">
+            <Input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="current-password"
+              placeholder="••••••••••"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="pr-14"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((current) => !current)}
+              // aria-pressed makes the toggle state audible; a bare icon swap
+              // tells a screen-reader user nothing.
+              aria-pressed={showPassword}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-clay-sm text-muted transition-colors hover:bg-sunken hover:text-ink focus-visible:outline-3 focus-visible:outline-ring"
+            >
+              {showPassword ? (
+                <EyeOff className="size-5" aria-hidden="true" />
+              ) : (
+                <Eye className="size-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    className="pl-10 h-12 bg-secondary/50 border-transparent focus:bg-background rounded-xl"
-                    {...form.register("password")}
-                  />
-                </div>
-                {form.formState.errors.password && (
-                  <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full h-12 text-lg rounded-xl shadow-lg shadow-primary/20"
-                disabled={loginMutation.isPending}
-              >
-                {loginMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Sign In"}
-              </Button>
-            </form>
-
-            <p className="text-center mt-8 text-sm text-muted-foreground">
-              Don't have an account?{" "}
-              <Link href="/register" className="text-foreground font-semibold hover:underline">
-                Sign up
-              </Link>
-            </p>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Image Side */}
-      <div className="hidden lg:block w-1/2 relative bg-muted overflow-hidden">
-        <img
-          src={`${import.meta.env.BASE_URL}images/auth-side.png`}
-          alt="Campus architecture"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
-        <div className="absolute bottom-12 left-12 right-12 text-white">
-          <blockquote className="text-2xl font-display font-medium leading-relaxed drop-shadow-lg">
-            "CampusFind helped me recover my lost laptop within 2 hours. The OTP verification made me feel safe about the exchange."
-          </blockquote>
-          <p className="mt-4 text-white/80 font-medium">— Alex M., CS Student</p>
-        </div>
-      </div>
-    </div>
+        <Button type="submit" size="lg" block loading={login.isPending} loadingLabel="Signing in">
+          <LogIn aria-hidden="true" />
+          Sign in
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

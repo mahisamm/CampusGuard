@@ -1,182 +1,393 @@
-import { useState } from "react";
-import { useRoute, useLocation } from "wouter";
-import { format } from "date-fns";
-import { useGetItem, useCreateClaim } from "@workspace/api-client-react";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "@/hooks/use-toast";
-import { motion } from "framer-motion";
-import { 
-  MapPin, Clock, User, Tag, ArrowLeft, AlertCircle, PackageOpen, Loader2
+import {
+  ArrowLeft,
+  CalendarClock,
+  HandCoins,
+  MapPin,
+  Sparkles,
+  Tag,
+  Trash2,
+  Trophy,
+  User as UserIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useRoute } from "wouter";
+import { CategoryPlaceholder } from "@/components/app/item-card";
+import { PersonChip } from "@/components/clay/avatar";
+import { ItemStatusBadge, ItemTypeBadge } from "@/components/clay/badge";
+import { Button } from "@/components/clay/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/clay/card";
+import {
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/clay/dialog";
+import { Alert, ErrorPanel, LoadingPanel } from "@/components/clay/feedback";
+import { CharacterCount, Field, Textarea } from "@/components/clay/field";
+import { useToast } from "@/components/clay/toast";
+import { ApiError } from "@/lib/api";
+import { useCreateClaim, useDeleteItem, useItem, useItemMatches } from "@/lib/queries";
+import type { User } from "@/lib/types";
+import { fullDate, relativeTime } from "@/lib/utils";
 
-export default function ItemDetailPage() {
+const CLAIM_MIN = 20;
+const CLAIM_MAX = 1000;
+
+export default function ItemDetailPage({ user }: { user: User }) {
   const [, params] = useRoute("/item/:id");
-  const [, setLocation] = useLocation();
+  const [, navigate] = useLocation();
+  const toast = useToast();
   const itemId = Number(params?.id);
-  const { user } = useAuth();
 
-  const { data: item, isLoading, isError } = useGetItem(itemId);
-  const claimMutation = useCreateClaim();
+  const { data: item, isPending, isError, refetch } = useItem(itemId);
+  const { data: matches } = useItemMatches(itemId, Boolean(item));
+  const createClaim = useCreateClaim();
+  const deleteItem = useDeleteItem();
 
-  const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
   const [claimMessage, setClaimMessage] = useState("");
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
-  if (isError || !item) return <div className="text-center py-20 text-destructive font-bold">Item not found</div>;
+  if (isPending) return <LoadingPanel label="Loading item" />;
+  if (isError || !item) {
+    return (
+      <ErrorPanel
+        title="Item not found"
+        message="This report may have been removed, or it belongs to a different campus."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
-  const isOwner = user?.id === item.reportedBy;
-  const canClaim = !isOwner && item.type === "found" && item.status === "active";
+  const isReporter = item.reportedBy === user.id;
+  const canClaim = !isReporter && (item.status === "active" || item.status === "aging" || item.status === "unclaimed");
+  const canDelete = isReporter || user.isAdmin;
 
-  const handleClaimSubmit = async () => {
+  async function submitClaim(event: FormEvent) {
+    event.preventDefault();
+    setClaimError(null);
+
     try {
-      const res = await claimMutation.mutateAsync({
-        data: { itemId, message: claimMessage }
+      const claim = await createClaim.mutateAsync({
+        itemId,
+        message: claimMessage.trim(),
       });
-      setIsClaimModalOpen(false);
-      toast({ title: "Claim submitted!" });
-      // Redirect to the claim success page to see OTP
-      setLocation(`/claim/${res.id}`);
-    } catch (error: any) {
-      toast({ 
-        title: "Claim failed", 
-        description: error?.error || "Failed to submit claim",
-        variant: "destructive" 
-      });
+      setClaimOpen(false);
+      setClaimMessage("");
+      toast.success(
+        "Claim sent",
+        `${item?.reporterName} will review your description and decide.`,
+      );
+      navigate(`/claim/${claim.id}`);
+    } catch (error) {
+      setClaimError(error instanceof ApiError ? error.message : "That did not work. Try again.");
     }
-  };
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteItem.mutateAsync(itemId);
+      toast.success("Report removed");
+      navigate("/feed");
+    } catch (error) {
+      toast.error(
+        "Could not remove it",
+        error instanceof ApiError ? error.message : undefined,
+      );
+    }
+  }
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-4xl mx-auto pb-10">
-      <button 
-        onClick={() => setLocation("/feed")} 
-        className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-6"
-      >
-        <ArrowLeft className="w-4 h-4" /> Back to Feed
-      </button>
+    <div className="space-y-6">
+      <Button asChild variant="ghost" size="sm" className="-ml-2">
+        <Link href="/feed">
+          <ArrowLeft aria-hidden="true" />
+          Back to explore
+        </Link>
+      </Button>
 
-      <div className="bg-card rounded-3xl overflow-hidden border border-border/50 shadow-sm flex flex-col md:flex-row">
-        
-        {/* Image Section */}
-        <div className="w-full md:w-1/2 bg-secondary min-h-[300px] flex items-center justify-center relative">
-          {item.imageUrl ? (
-            <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover absolute inset-0" />
-          ) : (
-            <PackageOpen className="w-20 h-20 text-muted-foreground/20" />
-          )}
-          <div className="absolute top-4 left-4 flex gap-2">
-            <Badge variant={item.type === "lost" ? "destructive" : "default"} className="uppercase font-bold tracking-wider px-3 py-1 shadow-md text-xs">
-              {item.type}
-            </Badge>
-            {item.status !== "active" && (
-              <Badge variant="secondary" className="bg-amber-500/90 text-white border-transparent shadow-md uppercase font-bold tracking-wider px-3 py-1 text-xs backdrop-blur-sm">
-                {item.status}
-              </Badge>
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        {/* -------------------------------------------------------------- */}
+        {/* Item                                                            */}
+        {/* -------------------------------------------------------------- */}
+        <Card elevation="lg" className="overflow-hidden">
+          <div className="relative aspect-[16/10] bg-sunken">
+            {item.imageUrl ? (
+              <img
+                src={item.imageUrl}
+                alt={`Photo of ${item.title}`}
+                className="size-full object-cover"
+              />
+            ) : (
+              <div className="grid size-full place-items-center gap-3">
+                <CategoryPlaceholder category={item.category} className="h-auto bg-transparent" />
+                <p className="text-sm text-subtle">No photo was provided for this report</p>
+              </div>
             )}
-          </div>
-        </div>
 
-        {/* Content Section */}
-        <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col">
-          <div className="mb-6 flex-1">
-            <div className="flex items-center gap-2 text-sm text-primary font-medium mb-3">
-              <Tag className="w-4 h-4" /> {item.category}
+            <div className="absolute inset-x-4 top-4 flex flex-wrap gap-2">
+              <ItemTypeBadge type={item.type} />
+              <ItemStatusBadge status={item.status} />
+              {/* Fixed black for the same reason as the tag badge: an ink-tinted
+                  overlay inverts in dark mode and loses its contrast. */}
+              {item.loggedAtDesk && (
+                <span className="rounded-pill bg-black/85 px-3 py-1.5 text-xs font-bold text-white">
+                  Logged at the desk
+                </span>
+              )}
             </div>
-            
-            <h1 className="text-3xl font-display font-bold text-foreground mb-4 leading-tight">
-              {item.title}
-            </h1>
-            
-            <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
+          </div>
+
+          <div className="space-y-6 p-6">
+            <div>
+              <h1 className="font-display text-3xl font-bold leading-tight text-ink">
+                {item.title}
+              </h1>
+              {item.tagCode && (
+                <p className="mt-2 text-sm text-muted">
+                  Desk tag{" "}
+                  <span className="rounded-clay-sm bg-sunken px-2 py-1 font-mono font-bold tracking-wider text-ink">
+                    {item.tagCode}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <p className="whitespace-pre-wrap text-balance-pretty leading-relaxed text-ink/90">
               {item.description}
             </p>
-          </div>
 
-          <div className="bg-secondary/30 rounded-2xl p-5 space-y-4 mb-8">
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-foreground">Location</p>
-                <p className="text-sm text-muted-foreground">{item.location}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Clock className="w-5 h-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-foreground">Reported On</p>
-                <p className="text-sm text-muted-foreground">{format(new Date(item.createdAt), "MMMM d, yyyy 'at' h:mm a")}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <User className="w-5 h-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-foreground">Reported By</p>
-                <p className="text-sm text-muted-foreground">{item.reporterName}</p>
-              </div>
+            <dl className="grid gap-4 rounded-clay bg-sunken/70 p-5 sm:grid-cols-2">
+              <Detail icon={MapPin} label="Where">
+                {item.zoneLabel ? (
+                  <>
+                    {item.zoneLabel}
+                    <span className="block text-xs text-muted">{item.location}</span>
+                  </>
+                ) : (
+                  item.location
+                )}
+              </Detail>
+
+              <Detail icon={Tag} label="Category">
+                {item.category}
+              </Detail>
+
+              <Detail icon={CalendarClock} label={item.type === "lost" ? "Lost" : "Found"}>
+                {item.occurredAt ? fullDate(item.occurredAt) : "Not specified"}
+              </Detail>
+
+              <Detail icon={UserIcon} label="Reported">
+                <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+              </Detail>
+            </dl>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line/60 pt-5">
+              <PersonChip
+                name={item.reporterName}
+                initials={item.reporterInitials}
+                meta={
+                  item.reporterTrustScore > 0
+                    ? `${item.reporterTrustScore} trust points`
+                    : "Reported this item"
+                }
+              />
+              {item.reporterTrustScore >= 25 && (
+                <span className="flex items-center gap-1.5 rounded-pill bg-success-soft px-3 py-1.5 text-xs font-bold text-success-strong">
+                  <Trophy className="size-3.5" aria-hidden="true" />
+                  Trusted member
+                </span>
+              )}
             </div>
           </div>
+        </Card>
 
+        {/* -------------------------------------------------------------- */}
+        {/* Actions                                                         */}
+        {/* -------------------------------------------------------------- */}
+        <div className="space-y-5">
           {canClaim && (
-            <Button 
-              size="lg" 
-              className="w-full h-14 text-lg rounded-xl shadow-xl shadow-primary/25 hover:-translate-y-1 transition-all"
-              onClick={() => setIsClaimModalOpen(true)}
-            >
-              This is mine! Claim it
+            <Card className="p-6">
+              <h2 className="mb-2 font-display text-xl font-bold text-ink">
+                {item.type === "found" ? "Is this yours?" : "Did you find this?"}
+              </h2>
+              <p className="mb-5 text-balance-pretty text-sm leading-relaxed text-muted">
+                {item.type === "found"
+                  ? `Tell ${item.reporterName} something only the owner would know. They review it before anything is handed over.`
+                  : `Let ${item.reporterName} know you have it. They will confirm the details with you before you meet.`}
+              </p>
+              <Button size="lg" block onClick={() => setClaimOpen(true)}>
+                <HandCoins aria-hidden="true" />
+                {item.type === "found" ? "This is mine" : "I found this"}
+              </Button>
+            </Card>
+          )}
+
+          {isReporter && item.status === "active" && (
+            <Alert tone="info" title="This is your report">
+              {item.claimCount > 0
+                ? `${item.claimCount} ${item.claimCount === 1 ? "person has" : "people have"} claimed this. Review them under Activity.`
+                : "Nobody has claimed it yet. We will tell you the moment somebody does."}
+            </Alert>
+          )}
+
+          {item.status === "claimed" && (
+            <Alert tone="warning" title="Handover in progress">
+              Someone is already collecting this item.
+            </Alert>
+          )}
+
+          {item.status === "returned" && (
+            <Alert tone="success" title="Back with its owner">
+              This handover was completed and verified
+              {item.resolvedAt ? ` ${relativeTime(item.resolvedAt)}` : ""}.
+            </Alert>
+          )}
+
+          {/* Suggested pairings for this specific item. */}
+          {matches && matches.length > 0 && (
+            <Card className="overflow-hidden">
+              <CardHeader className="flex items-center gap-2 pb-3">
+                <Sparkles className="size-5 text-primary" aria-hidden="true" />
+                <CardTitle className="text-lg">Possible matches</CardTitle>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                {matches.slice(0, 3).map((match) => (
+                  <Link
+                    key={match.id}
+                    href={`/item/${match.otherItem.id}`}
+                    className="flex items-center gap-3 rounded-clay-sm bg-sunken/70 p-3 transition-colors hover:bg-sunken focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2"
+                  >
+                    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-clay-sm bg-surface">
+                      {match.otherItem.imageUrl ? (
+                        <img src={match.otherItem.imageUrl} alt="" className="size-full object-cover" />
+                      ) : (
+                        <CategoryPlaceholder
+                          category={match.otherItem.category}
+                          className="bg-transparent"
+                        />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold text-ink">
+                        {match.otherItem.title}
+                      </span>
+                      <span className="text-xs capitalize text-primary-strong">
+                        {match.confidence} · {match.score}% confidence
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+                <Button asChild variant="ghost" size="sm" block>
+                  <Link href="/matches">See all matches</Link>
+                </Button>
+              </CardBody>
+            </Card>
+          )}
+
+          {canDelete && (
+            <Button variant="ghost" block onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden="true" />
+              {user.isAdmin && !isReporter ? "Remove as administrator" : "Remove this report"}
             </Button>
-          )}
-
-          {isOwner && item.status === "active" && item.type === "lost" && (
-             <div className="flex items-center justify-center p-4 bg-primary/10 text-primary rounded-xl border border-primary/20 text-sm font-medium gap-2">
-               <AlertCircle className="w-5 h-5" />
-               Waiting for someone to find this item
-             </div>
-          )}
-
-          {isOwner && item.status === "active" && item.type === "found" && (
-             <div className="flex items-center justify-center p-4 bg-primary/10 text-primary rounded-xl border border-primary/20 text-sm font-medium gap-2 text-center">
-               <AlertCircle className="w-5 h-5 shrink-0" />
-               You have this item. Manage claims in Activity.
-             </div>
           )}
         </div>
       </div>
 
-      {/* Claim Dialog */}
-      <Dialog open={isClaimModalOpen} onOpenChange={setIsClaimModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
+      {/* ---------------------------------------------------------------- */}
+      {/* Claim dialog                                                      */}
+      {/* ---------------------------------------------------------------- */}
+      <Dialog open={claimOpen} onOpenChange={setClaimOpen}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Claim Item</DialogTitle>
+            <DialogTitle>
+              {item.type === "found" ? "Prove it is yours" : "Describe what you found"}
+            </DialogTitle>
             <DialogDescription>
-              Are you sure this is yours? Please provide specific details that only the owner would know (e.g. passwords, hidden marks, contents).
+              {item.type === "found"
+                ? "Describe something not visible in the photo or the description — what is inside, a scratch, a lock screen, a sticker. Vague claims get declined."
+                : "Confirm details that match the owner's description, so they know you have the right item."}
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="py-4">
-            <Textarea 
-              placeholder="I know it's mine because..."
-              className="min-h-[120px] resize-none"
-              value={claimMessage}
-              onChange={(e) => setClaimMessage(e.target.value)}
-            />
-          </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsClaimModalOpen(false)}>Cancel</Button>
-            <Button 
-              onClick={handleClaimSubmit} 
-              disabled={claimMessage.length < 5 || claimMutation.isPending}
-            >
-              {claimMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Submit Claim
-            </Button>
-          </DialogFooter>
+          <form onSubmit={submitClaim} className="space-y-4">
+            {claimError && <Alert tone="danger">{claimError}</Alert>}
+
+            <Field label="Your description" labelHidden required>
+              <Textarea
+                autoFocus
+                value={claimMessage}
+                onChange={(event) => setClaimMessage(event.target.value)}
+                placeholder="There is a blue notebook inside with mechanical drawings, and the zip pull on the front pocket is broken…"
+                rows={6}
+                maxLength={CLAIM_MAX}
+                required
+              />
+            </Field>
+            <CharacterCount value={claimMessage} min={CLAIM_MIN} max={CLAIM_MAX} />
+
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setClaimOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={createClaim.isPending}
+                loadingLabel="Sending your claim"
+                disabled={claimMessage.trim().length < CLAIM_MIN}
+              >
+                Send claim
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
-    </motion.div>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Remove this report?"
+        description={
+          item.claimCount > 0
+            ? `This report has ${item.claimCount} claim${item.claimCount === 1 ? "" : "s"} against it. Removing it closes them all and cannot be undone.`
+            : "This cannot be undone. The report disappears from the feed immediately."
+        }
+        confirmLabel="Remove report"
+        destructive
+        loading={deleteItem.isPending}
+        onConfirm={handleDelete}
+      />
+    </div>
+  );
+}
+
+/**
+ * One term/definition pair.
+ *
+ * The icon sits inside the {@code <dt>} rather than beside it: a {@code <div>}
+ * within a {@code <dl>} may contain only {@code <dt>} and {@code <dd>}, and a
+ * third sibling breaks the pairing a screen reader announces.
+ */
+function Detail({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof MapPin;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-subtle">
+        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="mt-1 pl-6 text-sm font-semibold text-ink">{children}</dd>
+    </div>
   );
 }

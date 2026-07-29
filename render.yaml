@@ -1,50 +1,76 @@
-services:
-  # 1. PostgreSQL Database
-  - type: database
-    name: college-connect-db
-    databaseName: college_connect
-    user: college_admin
+# Render blueprint.
+#
+# One web service, not two. The previous blueprint deployed the API and the SPA
+# separately and set ALLOWED_ORIGINS to "*" — which Spring rejects at runtime
+# whenever credentials are allowed, so every request to the backend failed. The
+# frontend is now built into the same image and served from the same origin.
 
-  # 2. Backend Web Service (Java Spring Boot)
+services:
   - type: web
-    name: college-connect-api
+    name: campusguard
     runtime: docker
-    rootDir: backend-java
-    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /actuator/health/readiness
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # --- database -----------------------------------------------------
       - key: DATABASE_URL
         fromDatabase:
-          name: college-connect-db
+          name: campusguard-db
           property: connectionString
       - key: DATABASE_USERNAME
         fromDatabase:
-          name: college-connect-db
+          name: campusguard-db
           property: user
       - key: DATABASE_PASSWORD
         fromDatabase:
-          name: college-connect-db
+          name: campusguard-db
           property: password
       - key: DATABASE_DRIVER
         value: org.postgresql.Driver
-      - key: HIBERNATE_DIALECT
-        value: org.hibernate.dialect.PostgreSQLDialect
+
+      # --- security -----------------------------------------------------
+      # Generated once by Render and never printed. Changing it signs every
+      # existing session out, which is the intended behaviour for a key rotation.
       - key: JWT_SECRET
         generateValue: true
-      # Allow any origin so the static site can call the API
-      - key: ALLOWED_ORIGINS
-        value: "*"
+      - key: JWT_SECURE_COOKIE
+        value: "true"
 
-  # 3. Frontend Static Site (React/Vite)
-  - type: static
-    name: college-connect-ui
-    runtime: node
-    rootDir: .
-    buildCommand: pnpm install && pnpm run build --filter @workspace/lost-and-found
-    staticPublishPath: artifacts/lost-and-found/dist/public
-    envVars:
-      # This gives the frontend the full https:// URL of the API service
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: college-connect-api
-          property: hostWithScheme
+      # Same-origin deployment, so no cross-origin caller is permitted.
+      # The application refuses to start if this is set to "*".
+      - key: ALLOWED_ORIGINS
+        value: ""
+
+      # --- email --------------------------------------------------------
+      # Verification codes are logged rather than sent until real SMTP
+      # credentials are supplied. Set these, flip MAIL_MODE to smtp, and
+      # delivery starts with no code change.
+      - key: MAIL_MODE
+        value: console
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+      # --- behaviour ----------------------------------------------------
+      - key: SEED_DEMO
+        value: "false"
+      - key: APP_LOG_LEVEL
+        value: INFO
+
+databases:
+  - name: campusguard-db
+    databaseName: campusguard
+    user: campusguard
+    plan: basic-256mb
