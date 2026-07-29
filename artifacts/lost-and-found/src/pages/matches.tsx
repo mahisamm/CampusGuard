@@ -5,6 +5,7 @@ import { ItemTypeBadge } from "@/components/clay/badge";
 import { Button } from "@/components/clay/button";
 import { Card } from "@/components/clay/card";
 import { EmptyState, ErrorPanel, SkeletonRows } from "@/components/clay/feedback";
+import { ClaySearchScene } from "@/components/clay/clay-3d";
 import { useToast } from "@/components/clay/toast";
 import { useDismissMatch, useMatches } from "@/lib/queries";
 import type { Match } from "@/lib/types";
@@ -57,7 +58,7 @@ export default function MatchesPage() {
         <SkeletonRows count={2} />
       ) : !data || data.length === 0 ? (
         <EmptyState
-          icon={Sparkles}
+          art={<ClaySearchScene />}
           title="No matches right now"
           description="Nothing on campus currently looks like one of your reports. We will alert you the moment something does — you do not need to keep checking."
           action={

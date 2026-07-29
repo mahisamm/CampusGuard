@@ -102,7 +102,10 @@ public class SecurityConfig {
                             "/api/auth/logout").permitAll()
                     .requestMatchers(HttpMethod.GET,
                             "/api/health", "/api/healthz", "/api/csrf",
-                            "/api/organizations/lookup").permitAll()
+                            "/api/organizations/lookup",
+                            // Returns an empty list unless the demo seed is enabled,
+                            // which is forced off in prod. See AuthService.
+                            "/api/demo-accounts").permitAll()
                     .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                     .requestMatchers("/api/docs/**", "/api/openapi.json", "/swagger-ui/**").permitAll()
                     .requestMatchers("/h2-console/**").permitAll()

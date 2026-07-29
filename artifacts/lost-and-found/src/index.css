@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 /* ==========================================================================
@@ -30,6 +30,24 @@
        has real contrast against both raised and sunken clay.
      * A forced-colors block restores system colours and real borders, since
        clay shadows vanish entirely in that mode.
+
+   TWO BORDER TOKENS, AND WHY
+   --------------------------
+   --border is decorative: hairline dividers inside a card, where WCAG sets no
+   minimum because nothing is being identified by it.
+
+   --border-strong is a CONTROL BOUNDARY and is held to 3:1 against every
+   surface it can sit on. Inputs previously drew their edge with
+   `border-transparent` and leaned on the inset shadow alone, which is the exact
+   trap described above: a box-shadow has no measurable contrast ratio, so the
+   field boundary failed SC 1.4.11 while every automated pass stayed green —
+   axe cannot evaluate shadows, so nothing flagged it.
+
+   PALETTE: cool paper, violet, citrus
+   -----------------------------------
+   The ground is a lilac-tinted paper rather than a beige one. Beige clay reads
+   as pottery; a cool paper ground reads as a desk, which is the room this
+   application is actually used in.
    ========================================================================== */
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -39,104 +57,130 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  /* Ground and raised clay — warm, desaturated, low-glare */
-  --surface-sunken:  32 34% 89%;
-  --surface-base:    32 40% 93%;
-  --surface:         34 46% 97%;
-  --surface-raised:  36 60% 99%;
+  /* Ground and raised clay — cool lilac paper, low-glare */
+  --surface-sunken:  250 28% 91%;
+  --surface-base:    250 42% 95%;
+  --surface:         250 60% 98%;
+  --surface-raised:  0 0% 100%;
 
-  /* Ink.  16% lightness on 97% clay = 14.8:1 */
-  --fg:              232 32% 16%;
-  /* Secondary text.  42% on 97% clay = 6.4:1 — passes AA for body copy,
-     so it is safe for timestamps and helper text, not only headings. */
-  --fg-muted:        232 13% 42%;
-  /* Non-essential text only (never sole carrier of meaning).  4.6:1 */
-  --fg-subtle:       232 10% 50%;
+  /* Ink.  15.75:1 on --surface */
+  --fg:              252 32% 15%;
+  /* Secondary text.  6.33:1 on --surface, 5.27:1 on --surface-sunken — passes
+     AA for body copy, so it is safe for timestamps and helper text inside a
+     sunken well, not only for headings on a raised card. */
+  --fg-muted:        252 14% 40%;
+  /* Non-essential text only (never sole carrier of meaning).  4.88:1 */
+  --fg-subtle:       252 12% 47%;
 
-  /* Brand indigo.  White on this = 5.9:1 */
-  --primary:         258 68% 54%;
+  /* Brand violet.  White on this = 6.14:1 */
+  --primary:         265 72% 54%;
   --primary-fg:      0 0% 100%;
-  --primary-soft:    258 70% 93%;
-  /* Ink for text sitting on --primary-soft.  8.1:1 */
-  --primary-strong:  258 72% 34%;
+  --primary-soft:    265 82% 94%;
+  /* Ink for text sitting on --primary-soft.  8.53:1  (9.88:1 on --surface) */
+  --primary-strong:  265 70% 36%;
 
-  /* Returned / success.  White on this = 4.8:1 */
-  --success:         158 68% 30%;
+  /* Returned / success — deep mint.  White on this = 5.13:1 */
+  --success:         166 74% 28%;
   --success-fg:      0 0% 100%;
-  --success-soft:    158 55% 91%;
-  --success-strong:  158 72% 22%;
+  --success-soft:    166 62% 90%;
+  --success-strong:  166 78% 20%;  /* 6.97:1 on --success-soft */
 
-  /* Pending / caution.  White on this = 4.7:1 */
-  --warning:         28 88% 38%;
+  /* Pending / caution — honey.  White on this = 4.64:1 */
+  --warning:         30 90% 37%;
   --warning-fg:      0 0% 100%;
-  --warning-soft:    36 90% 90%;
-  --warning-strong:  28 92% 27%;
+  --warning-soft:    40 92% 89%;
+  --warning-strong:  30 94% 26%;   /* 6.64:1 on --warning-soft */
 
-  /* Lost / destructive.  White on this = 5.6:1 */
-  --danger:          352 68% 44%;
+  /* Lost / destructive — coral rose.  White on this = 5.51:1 */
+  --danger:          348 72% 46%;
   --danger-fg:       0 0% 100%;
-  --danger-soft:     352 80% 94%;
-  --danger-strong:   352 74% 32%;
+  --danger-soft:     348 86% 95%;
+  --danger-strong:   348 76% 34%;  /* 7.12:1 on --danger-soft */
 
-  /* Borders. 3:1 against --surface, so they are real separators rather
-     than decoration that disappears on a dim laptop screen. */
-  --border:          32 20% 76%;
-  --border-strong:   32 18% 62%;
+  /* Decorative hairline. Dividers inside a card; never the sole thing that
+     identifies a control, so no minimum applies. */
+  --border:          250 24% 82%;
+  /* Control boundary. 3.32:1 on sunken, 3.99:1 on surface, 3.67:1 on base —
+     so an input edge clears 3:1 wherever the field is placed. */
+  --border-strong:   250 20% 55%;
 
-  --ring:            258 68% 48%;
+  --ring:            265 72% 48%;  /* 7.02:1 on --surface */
 
-  /* Clay lighting */
-  --clay-shadow:     28 34% 56%;
-  --clay-highlight:  40 100% 100%;
+  /* Clay lighting. The shadow is violet-tinted rather than neutral grey: a
+     grey shadow over a lilac ground reads as dirt on the surface. */
+  --clay-shadow:     258 44% 58%;
+  --clay-highlight:  0 0% 100%;
+
+  /* Illustration clay — six modelling colours for the 3D objects.
+     Deliberately separate from the semantic palette: a backpack is not
+     "danger", and binding artwork to state colours means every future change
+     to a status colour silently repaints the illustrations. These are
+     decorative and always aria-hidden, so no contrast minimum applies. */
+  --clay-violet:  265 66% 64%;
+  --clay-mint:    166 48% 52%;
+  --clay-honey:    38 88% 62%;
+  --clay-coral:   352 76% 68%;
+  --clay-sky:     205 74% 62%;
+  --clay-sand:     28 42% 72%;
 
   --radius-clay:     1.5rem;
 }
 
 .dark {
-  --surface-sunken:  252 26% 9%;
-  --surface-base:    252 24% 12%;
-  --surface:         252 21% 16%;
-  --surface-raised:  252 20% 20%;
+  --surface-sunken:  252 28% 8%;
+  --surface-base:    252 26% 11%;
+  --surface:         252 22% 15%;
+  --surface-raised:  252 20% 19%;
 
-  /* 96% on 16% clay = 13.9:1 */
-  --fg:              250 32% 96%;
-  /* 72% on 16% clay = 7.2:1 */
-  --fg-muted:        250 16% 72%;
-  --fg-subtle:       250 13% 62%;
+  /* 14.49:1 on --surface */
+  --fg:              250 34% 96%;
+  /* 7.82:1 on --surface, 9.12:1 on --surface-sunken */
+  --fg-muted:        250 18% 74%;
+  --fg-subtle:       250 15% 64%;  /* 5.66:1 */
 
   /* Lighter brand tint for dark ground; foreground flips to near-black.
-     Dark ink on this = 8.7:1 */
-  --primary:         258 92% 76%;
-  --primary-fg:      258 70% 10%;
-  --primary-soft:    258 40% 24%;
-  /* Light text on --primary-soft.  7.4:1 */
-  --primary-strong:  258 90% 86%;
+     Dark ink on this = 8.13:1 */
+  --primary:         265 94% 78%;
+  --primary-fg:      258 70% 8%;
+  --primary-soft:    265 42% 25%;
+  /* Light text on --primary-soft.  8.00:1 */
+  --primary-strong:  265 92% 87%;
 
-  --success:         158 62% 62%;
-  --success-fg:      158 80% 8%;
-  --success-soft:    158 34% 20%;
-  --success-strong:  158 60% 76%;
+  --success:         166 66% 62%;  /* near-black on this = 11.85:1 */
+  --success-fg:      258 70% 8%;
+  --success-soft:    166 36% 20%;
+  --success-strong:  166 64% 76%;  /* 7.58:1 on --success-soft */
 
-  --warning:         36 92% 66%;
-  --warning-fg:      30 90% 10%;
-  --warning-soft:    32 40% 22%;
-  --warning-strong:  36 90% 76%;
+  --warning:         40 94% 66%;   /* near-black on this = 12.15:1 */
+  --warning-fg:      258 70% 8%;
+  --warning-soft:    34 42% 22%;
+  --warning-strong:  40 92% 77%;   /* 7.58:1 on --warning-soft */
 
-  --danger:          352 88% 72%;
-  --danger-fg:       352 80% 10%;
-  --danger-soft:     352 34% 24%;
-  --danger-strong:   352 90% 82%;
+  --danger:          350 90% 74%;  /* near-black on this = 8.00:1 */
+  --danger-fg:       258 70% 8%;
+  --danger-soft:     350 36% 25%;
+  --danger-strong:   350 92% 84%;  /* 6.89:1 on --danger-soft */
 
-  --border:          250 16% 30%;
-  --border-strong:   250 14% 42%;
+  --border:          250 18% 30%;
+  /* 3.84:1 on sunken, 3.29:1 on surface, 3.63:1 on base */
+  --border-strong:   250 16% 50%;
 
-  --ring:            258 92% 78%;
+  --ring:            265 94% 80%;  /* 7.36:1 on --surface */
 
   /* In dark mode the "light" that inflates a clay surface is a lifted grey,
      not white — a white inner highlight on dark clay reads as a glowing
      outline rather than as a lit edge. */
-  --clay-shadow:     252 60% 3%;
-  --clay-highlight:  252 22% 33%;
+  --clay-shadow:     258 70% 2%;
+  --clay-highlight:  252 24% 32%;
+
+  /* Dimmed a step for the dark ground. At full saturation the objects glow
+     against a near-black page and pull the eye away from the content. */
+  --clay-violet:  265 58% 58%;
+  --clay-mint:    166 42% 46%;
+  --clay-honey:    38 74% 56%;
+  --clay-coral:   352 62% 60%;
+  --clay-sky:     205 62% 54%;
+  --clay-sand:     28 30% 58%;
 }
 
 /* --------------------------------------------------------------------------
@@ -145,7 +189,10 @@
 
 @theme inline {
   --font-sans: 'Nunito', ui-rounded, 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Fraunces', 'Nunito', Georgia, serif;
+  /* Fredoka is a rounded geometric with the same soft terminals the clay
+     shadows imply. A serif display fought the style — the letterforms were
+     sharp where every surface around them is inflated. */
+  --font-display: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
 
   --color-sunken:        hsl(var(--surface-sunken));
   --color-base:          hsl(var(--surface-base));
@@ -384,6 +431,89 @@
 @utility animate-rise { animation: clay-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @utility animate-pop  { animation: clay-pop 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
 
+/* --------------------------------------------------------------------------
+   5b. Depth and life
+   --------------------------------------------------------------------------
+
+   The clay illustrations are SVG, not WebGL. That is a deliberate trade: they
+   inherit the theme tokens, weigh a few kilobytes, print, scale to any density,
+   and carry no runtime. Their "3D" is the same trick the surfaces use — a fixed
+   top-left light, a warm core, a contact shadow on the ground.
+
+   Everything below is decoration. Each animation is either idle motion on an
+   aria-hidden graphic or an entrance, so the reduced-motion block that switches
+   all of it off costs no information. */
+
+/* Idle bob. Offset per instance with --float-delay so a group does not pulse
+   in lockstep, which reads as a loading state rather than as objects at rest. */
+@keyframes clay-float {
+  0%, 100% { transform: translateY(0) rotate(var(--float-tilt, 0deg)); }
+  50%      { transform: translateY(-8px) rotate(calc(var(--float-tilt, 0deg) * -1)); }
+}
+
+@keyframes clay-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33%      { transform: translate3d(6px, -10px, 0); }
+  66%      { transform: translate3d(-5px, -4px, 0); }
+}
+
+/* Celebration burst. Injected by useCelebration, never present at rest. */
+@keyframes clay-confetti {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  100% { opacity: 0; transform: translate(var(--confetti-x, 0), 60vh) rotate(var(--confetti-r, 180deg)) scale(1); }
+}
+
+@utility animate-float {
+  animation: clay-float 5s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+
+@utility animate-drift {
+  animation: clay-drift 11s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+
+/* Perspective container. Children with clay-tilt-item get real Z separation
+   rather than a flat scale, which is what makes the hover read as an object
+   turning instead of a picture zooming. */
+@utility clay-scene {
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+@utility clay-tilt {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Lifts a child out of the card plane while the card is tilted. */
+@utility clay-tilt-layer {
+  transform: translateZ(var(--tilt-depth, 28px));
+  transform-style: preserve-3d;
+}
+
+/*
+ * Scroll reveal.
+ *
+ * The hidden state is applied by script only (see useReveal), never in the
+ * stylesheet — otherwise a failed observer, a crawler, or a disabled-JS reader
+ * would be left with permanently invisible content.
+ */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
 @utility clay-skeleton {
   background-color: hsl(var(--surface-sunken));
   background-image: linear-gradient(
@@ -419,6 +549,17 @@
 
   .clay-skeleton {
     background-image: none;
+  }
+
+  /* The reveal keeps its fade — that still conveys "this arrived" — but loses
+     the travel, which is the part that provokes symptoms. */
+  [data-reveal="hidden"] {
+    transform: none;
+  }
+
+  /* Pointer tilt is pure decoration. */
+  .clay-tilt {
+    transform: none !important;
   }
 }
 
@@ -481,8 +622,8 @@
 /* Honour a request for more contrast by strengthening real borders rather
    than by darkening shadows, which would not help. */
 @media (prefers-contrast: more) {
-  :root  { --border: 32 24% 58%; --fg-muted: 232 20% 32%; --fg-subtle: 232 18% 36%; }
-  .dark  { --border: 250 20% 46%; --fg-muted: 250 22% 82%; --fg-subtle: 250 20% 76%; }
+  :root  { --border: 250 24% 56%; --fg-muted: 252 22% 30%; --fg-subtle: 252 20% 34%; }
+  .dark  { --border: 250 20% 48%; --fg-muted: 250 24% 84%; --fg-subtle: 250 22% 78%; }
 
   .clay, .clay-sm, .clay-lg { border: 1px solid hsl(var(--border)); }
 }

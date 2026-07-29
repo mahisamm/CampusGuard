@@ -27,6 +27,7 @@ import type {
   Match,
   MyActivity,
   NotificationFeed,
+  DemoAccount,
   OrganizationLookup,
   Page,
   SupportReply,
@@ -37,6 +38,7 @@ import type {
 
 export const keys = {
   me: ["me"] as const,
+  demoAccounts: ["demo-accounts"] as const,
   items: ["items"] as const,
   item: (id: number) => ["items", id] as const,
   itemMatches: (id: number) => ["items", id, "matches"] as const,
@@ -75,6 +77,29 @@ export function useMe(options?: Partial<UseQueryOptions<User | null>>) {
     retry: false,
     refetchOnWindowFocus: false,
     ...options,
+  });
+}
+
+/**
+ * Seeded accounts for one-tap sign-in.
+ *
+ * Never retried and never treated as an error: on a production deployment this
+ * returns an empty list, and a failure here must not put an error state on the
+ * sign-in screen for a feature that is only ever a convenience.
+ */
+export function useDemoAccounts() {
+  return useQuery<DemoAccount[]>({
+    queryKey: keys.demoAccounts,
+    queryFn: async () => {
+      try {
+        return await api.get<DemoAccount[]>("/api/demo-accounts");
+      } catch {
+        return [];
+      }
+    },
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }
 

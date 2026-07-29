@@ -31,18 +31,26 @@ cd backend-java && mvn spring-boot:run
 
 ### Demo accounts
 
-A campus is seeded on first start, with a live match already waiting. Password for all
-of them: `campus1234`.
+A campus is seeded on first start, with a live match already waiting.
+
+**You do not need to type any of this.** The sign-in screen lists every seeded account
+under "Or try it instantly" — one tap signs you in.
+
+Password for all of them: `campus1234`.
 
 | Account | Role | What to look at |
 |---|---|---|
-| `priya@demo.edu` | Student | Reported a found bag; a claim is waiting for her decision |
+| `priya@demo.edu` | Student | Reported a found bag; claims land here for her decision |
 | `jonas@demo.edu` | Student | Lost that bag; **Matches** shows the pairing at 82% |
 | `admin@demo.edu` | Administrator | Dashboard, disputes, audit log |
 | `desk@demo.edu` | Desk staff | Walk-in intake with printable tag codes |
 | `leila@demo.edu`, `sam@demo.edu` | Student, faculty | Ordinary members |
 
-Turn the seed off with `SEED_DEMO=false`.
+The list comes from `GET /api/demo-accounts`, which returns **an empty array** unless
+`campusguard.seed-demo` is on — the prod profile pins it off as a literal, not as an
+environment placeholder, so `SEED_DEMO=true` cannot switch it on in production. With no
+accounts the sign-in screen renders no such section at all. Turn the seed off locally
+with `SEED_DEMO=false`.
 
 ---
 
@@ -158,15 +166,21 @@ review.
 ## Tests
 
 ```bash
-cd backend-java && mvn test                        # 47 tests
-pnpm --filter @campusguard/web test                # 27 tests
+cd backend-java && mvn test                        # 51 tests
+pnpm --filter @campusguard/web test                # 41 tests
 ```
 
 Backend covers the full claim lifecycle, every authorisation boundary, brute-force
-lockout, dispute resolution, contact-detail staging, URL resolution, and the match
-scorer. Frontend
-covers the API client, component accessibility via axe, keyboard interaction, and a
-contrast guard on generated avatar colours.
+lockout, dispute resolution, contact-detail staging, URL resolution, the demo-account
+gate, and the match scorer. Frontend covers the API client, component and page
+accessibility via axe in both themes, heading order, tab order, keyboard interaction,
+the illustration set's SVG id isolation, and a contrast guard on generated avatar
+colours.
+
+One limit worth stating plainly: the frontend tests run in jsdom, which computes no
+layout and paints nothing, so **axe's colour-contrast rule cannot run there**. Static
+contrast is covered instead by the measured ratio recorded against every token in
+`index.css`, and by `contrast.test.ts` for the colours generated in JavaScript.
 
 CI additionally runs the backend suite against a real PostgreSQL container, because
 local development is on H2 and a dialect difference should not first appear on a deploy.
@@ -184,6 +198,17 @@ through soft low-contrast shadow — which has no guaranteed contrast ratio and 
 in forced-colors mode. Here every status shows a word and an icon, not just a hue; no
 state is signalled by elevation alone; focus is a 3px ring with an offset in the page
 colour; and a `forced-colors` block restores real borders.
+
+Two border tokens exist for the same reason. `--border` is decorative — hairlines inside
+a card, where nothing is being identified. `--border-strong` is a **control boundary**
+and is held to 3:1 against every surface a field can sit on. Inputs previously drew their
+edge with `border-transparent` and relied on the inset shadow alone, which failed SC
+1.4.11 while every automated pass stayed green: axe does not evaluate box-shadow, so
+nothing could flag it.
+
+The illustrations are SVG, not WebGL — they inherit the theme tokens, cost about two
+kilobytes each, print, and stay sharp at any density. They are decorative by default:
+`aria-hidden`, out of the tab order, and never the only thing carrying a meaning.
 
 Verified with axe across the application in both themes, plus keyboard-only navigation,
 390px viewport, and a tap-target sweep.

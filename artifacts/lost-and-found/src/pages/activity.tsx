@@ -7,6 +7,7 @@ import { ClaimStatusBadge } from "@/components/clay/badge";
 import { Button } from "@/components/clay/button";
 import { Card } from "@/components/clay/card";
 import { EmptyState, ErrorPanel, SkeletonRows } from "@/components/clay/feedback";
+import { ClayBackpack, ClayBooks, ClayIdCard } from "@/components/clay/clay-3d";
 import { Segmented } from "@/components/clay/segmented";
 import { useActivity } from "@/lib/queries";
 import type { Claim } from "@/lib/types";
@@ -61,7 +62,7 @@ export default function ActivityPage() {
       ) : tab === "inbox" ? (
         incoming.length === 0 ? (
           <EmptyState
-            icon={Bell}
+            art={<ClayIdCard tone="sky" />}
             title="Nothing waiting on you"
             description="When somebody claims one of your reports, it lands here for you to review."
           />
@@ -77,7 +78,7 @@ export default function ActivityPage() {
       ) : tab === "mine" ? (
         outgoing.length === 0 ? (
           <EmptyState
-            icon={PackageSearch}
+            art={<ClayBackpack tone="violet" />}
             title="You have not claimed anything"
             description="Spot something of yours on the feed and tell the reporter what only you would know."
             action={
@@ -97,7 +98,7 @@ export default function ActivityPage() {
         )
       ) : reports.length === 0 ? (
         <EmptyState
-          icon={Inbox}
+          art={<ClayBooks />}
           title="No reports yet"
           description="Report something you have lost, or hand in something you found."
           action={

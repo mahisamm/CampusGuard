@@ -41,6 +41,7 @@ import {
   useVerifyHandover,
 } from "@/lib/queries";
 import { useRealtime } from "@/lib/realtime";
+import { useCelebration } from "@/lib/motion";
 import type { User } from "@/lib/types";
 import { cn, countdown, messageTime } from "@/lib/utils";
 
@@ -423,6 +424,7 @@ function HandoverPanel({
 }) {
   const issueCode = useIssueHandoverCode();
   const verify = useVerifyHandover();
+  const celebrate = useCelebration();
   const [digits, setDigits] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<string | null>(null);
@@ -503,6 +505,9 @@ function HandoverPanel({
     try {
       await verify.mutateAsync({ id: claimId, body: { code: digits } });
       toast.success("Handover verified", "This item is now recorded as returned.");
+      // The one moment in the product worth marking. The toast still states the
+      // outcome, so the burst adds nothing a reader could miss.
+      celebrate();
       setDigits("");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "That did not work.");

@@ -52,22 +52,39 @@ export function SkeletonRows({ count = 3 }: { count?: number }) {
   );
 }
 
+/**
+ * Nothing-here state.
+ *
+ * `art` takes a clay illustration and replaces the icon disc. An empty screen is
+ * where a product feels most unfinished, and it is the one place a drawing earns
+ * its weight — there is no content for it to compete with. The illustration is
+ * always decorative: the heading and description carry the meaning, so a reader
+ * who never sees it loses nothing.
+ */
 export function EmptyState({
   icon: Icon,
+  art,
   title,
   description,
   action,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  art?: ReactNode;
   title: string;
   description: string;
   action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="clay-lg mb-6 grid size-24 place-items-center">
-        <Icon className="size-10 text-primary" aria-hidden="true" />
-      </div>
+      {art ? (
+        <div className="mb-6 w-44 max-w-full motion-safe:animate-float">{art}</div>
+      ) : (
+        Icon && (
+          <div className="clay-lg mb-6 grid size-24 place-items-center">
+            <Icon className="size-10 text-primary" aria-hidden="true" />
+          </div>
+        )
+      )}
       <h2 className="mb-2 font-display text-2xl font-bold text-ink">{title}</h2>
       <p className="mb-7 max-w-sm text-balance-pretty text-muted">{description}</p>
       {action}

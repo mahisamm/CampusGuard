@@ -5,6 +5,7 @@ import { ItemCard } from "@/components/app/item-card";
 import { Button } from "@/components/clay/button";
 import { Card } from "@/components/clay/card";
 import { EmptyState, ErrorPanel, SkeletonCard } from "@/components/clay/feedback";
+import { ClaySearchScene } from "@/components/clay/clay-3d";
 import { Label, Select } from "@/components/clay/field";
 import { Segmented } from "@/components/clay/segmented";
 import { useFeed, useZones } from "@/lib/queries";
@@ -236,7 +237,7 @@ export default function FeedPage() {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={PackageSearch}
+          art={<ClaySearchScene />}
           title={debouncedQuery || activeFilterCount ? "Nothing matches that" : "Nothing here yet"}
           description={
             debouncedQuery || activeFilterCount

@@ -1,8 +1,9 @@
-import { HandCoins, ImagePlus, PackageSearch, Send, X } from "lucide-react";
+import { ImagePlus, Send, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/clay/button";
 import { Card } from "@/components/clay/card";
+import { ClayBackpack, ClayKeys } from "@/components/clay/clay-3d";
 import { Alert } from "@/components/clay/feedback";
 import { CharacterCount, Field, Input, Label, Select, Textarea } from "@/components/clay/field";
 import { useToast } from "@/components/clay/toast";
@@ -137,25 +138,27 @@ export default function ReportPage() {
                 [
                   {
                     value: "found",
-                    icon: HandCoins,
+                    art: ClayKeys,
+                    tone: "mint",
                     title: "I found something",
                     body: "You have it, or handed it to the desk.",
                   },
                   {
                     value: "lost",
-                    icon: PackageSearch,
+                    art: ClayBackpack,
+                    tone: "coral",
                     title: "I lost something",
                     body: "You are hoping somebody hands it in.",
                   },
                 ] as const
               ).map((option) => {
-                const Icon = option.icon;
+                const Art = option.art;
                 const selected = type === option.value;
                 return (
                   <label
                     key={option.value}
                     className={cn(
-                      "flex cursor-pointer flex-col items-center gap-2 rounded-clay p-5 text-center transition-all",
+                      "group flex cursor-pointer flex-col items-center gap-2 rounded-clay p-5 text-center transition-all",
                       "focus-within:outline-3 focus-within:outline-ring focus-within:outline-offset-2",
                       selected
                         ? option.value === "found"
@@ -172,17 +175,19 @@ export default function ReportPage() {
                       onChange={() => setType(option.value)}
                       className="sr-only"
                     />
-                    <Icon
+                    {/* The object grows a little when its option is the chosen
+                        one. Scale is the reinforcement, never the signal — the
+                        ring, the background and the radio state all carry it. */}
+                    <span
                       className={cn(
-                        "size-8",
+                        "size-20 transition-transform duration-300",
                         selected
-                          ? option.value === "found"
-                            ? "text-success-strong"
-                            : "text-danger-strong"
-                          : "text-muted",
+                          ? "motion-safe:scale-110"
+                          : "opacity-70 motion-safe:group-hover:scale-105",
                       )}
-                      aria-hidden="true"
-                    />
+                    >
+                      <Art tone={option.tone} float={selected} />
+                    </span>
                     <span className="font-display text-base font-bold text-ink">{option.title}</span>
                     <span className="text-xs text-muted">{option.body}</span>
                   </label>

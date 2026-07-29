@@ -129,9 +129,20 @@ export const Label = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelE
   },
 );
 
+/*
+ * The border is deliberately a real, visible line rather than `transparent`.
+ *
+ * A sunken clay well signals "type here" through its inset shadow, and a shadow
+ * has no measurable contrast ratio — so a field whose only boundary was that
+ * shadow did not satisfy SC 1.4.11 (3:1 for the visual information needed to
+ * identify a control), and no automated pass could see the problem, because axe
+ * does not evaluate box-shadow. `--border-strong` is held to 3:1 against every
+ * surface a field can sit on.
+ */
 const controlBase =
   "w-full clay-well px-4 text-ink placeholder:text-subtle " +
-  "border-2 border-transparent transition-colors " +
+  "border-2 border-line-strong transition-colors " +
+  "hover:border-primary/60 " +
   "focus:border-primary focus:outline-none focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2 " +
   "aria-[invalid=true]:border-danger " +
   "disabled:cursor-not-allowed disabled:opacity-60";

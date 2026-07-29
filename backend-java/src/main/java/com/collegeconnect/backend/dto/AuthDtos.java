@@ -122,4 +122,21 @@ public final class AuthDtos {
             String organizationName,
             String message) {
     }
+
+    /**
+     * One seeded account offered as a one-tap sign-in on the demo deployment.
+     *
+     * <p>Carries the password on purpose. That is only ever sound because the whole
+     * list is empty unless {@code campusguard.seed-demo} is on, which the prod
+     * profile forces off and cannot be overridden by an environment variable — see
+     * {@code AuthService.listDemoAccounts}. These are throwaway fixtures, not
+     * credentials belonging to a person.
+     */
+    public record DemoAccountDto(
+            String name,
+            String email,
+            String password,
+            String role,
+            String description) {
+    }
 }

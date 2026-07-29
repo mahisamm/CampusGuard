@@ -1,24 +1,9 @@
-import {
-  Backpack,
-  BookOpen,
-  CreditCard,
-  Dumbbell,
-  FileText,
-  Gem,
-  Glasses,
-  KeyRound,
-  Laptop,
-  MapPin,
-  MessagesSquare,
-  Package,
-  Shirt,
-  Tag,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { MapPin, MessagesSquare, Tag } from "lucide-react";
 import { Link } from "wouter";
 import { ItemStatusBadge, ItemTypeBadge } from "@/components/clay/badge";
 import { Card } from "@/components/clay/card";
+import { CLAY_BY_CATEGORY, ClayBackpack, type ClayTone } from "@/components/clay/clay-3d";
+import { useTilt } from "@/lib/motion";
 import type { Item } from "@/lib/types";
 import { cn, pluralise, relativeTime } from "@/lib/utils";
 
@@ -26,28 +11,32 @@ import { cn, pluralise, relativeTime } from "@/lib/utils";
  * Stand-in artwork for a report with no photograph.
  *
  * A generic broken-image glyph reads as a failure — as though the picture were
- * meant to be there and did not load. A category icon on a tinted panel reads as
- * a deliberate placeholder, and still tells you what kind of thing it is.
+ * meant to be there and did not load. A modelled object of the right kind reads
+ * as a deliberate placeholder, still says what sort of thing it is, and keeps a
+ * feed of mostly-photoless reports from looking like a wall of grey rectangles.
+ *
+ * Tone is derived from the category rather than chosen at random, so the same
+ * category always looks the same on every screen it appears on.
  */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  Electronics: Laptop,
-  Bags: Backpack,
-  Clothing: Shirt,
-  Books: BookOpen,
-  Keys: KeyRound,
-  "ID Cards": CreditCard,
-  Wallets: Wallet,
-  Documents: FileText,
-  Jewellery: Gem,
-  Accessories: Glasses,
-  "Sports Equipment": Dumbbell,
+const CATEGORY_TONE: Record<string, ClayTone> = {
+  Electronics: "sky",
+  Bags: "violet",
+  Clothing: "coral",
+  Books: "honey",
+  Keys: "honey",
+  "ID Cards": "sky",
+  Wallets: "sand",
+  Documents: "sand",
+  Jewellery: "violet",
+  Accessories: "mint",
+  "Sports Equipment": "mint",
 };
 
 export function CategoryPlaceholder({ category, className }: { category: string; className?: string }) {
-  const Icon = CATEGORY_ICONS[category] ?? Package;
+  const Art = CLAY_BY_CATEGORY[category] ?? ClayBackpack;
   return (
-    <div className={cn("grid size-full place-items-center bg-sunken", className)}>
-      <Icon className="size-1/4 max-h-16 min-h-6 text-subtle/45" aria-hidden="true" />
+    <div className={cn("grid size-full place-items-center bg-sunken p-[12%]", className)}>
+      <Art tone={CATEGORY_TONE[category] ?? "sand"} />
       <span className="sr-only">No photo provided</span>
     </div>
   );
@@ -63,14 +52,22 @@ export function CategoryPlaceholder({ category, className }: { category: string;
  */
 export function ItemCard({ item, priority = false }: { item: Item; priority?: boolean }) {
   const resolved = item.status === "returned" || item.status === "archived";
+  // Shallow on purpose. A feed is a scanning surface, and a card that turns far
+  // enough to be noticed individually makes the grid harder to read as a grid.
+  const tilt = useTilt<HTMLDivElement>(4);
 
   return (
     // h-full so every card in a grid row is the same height regardless of how
     // many lines its title wraps to.
-    <Card
-      elevation="md"
-      className={cn("group h-full overflow-hidden transition-all", resolved && "opacity-75")}
-    >
+    <div className="clay-scene h-full">
+      <Card
+        ref={tilt}
+        elevation="md"
+        className={cn(
+          "clay-tilt group h-full overflow-hidden transition-all",
+          resolved && "opacity-75",
+        )}
+      >
       <Link
         href={`/item/${item.id}`}
         className="flex h-full flex-col rounded-clay focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -157,7 +154,8 @@ export function ItemCard({ item, priority = false }: { item: Item; priority?: bo
           </div>
         </div>
       </Link>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
