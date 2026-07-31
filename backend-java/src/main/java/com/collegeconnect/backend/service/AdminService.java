@@ -47,16 +47,10 @@ public class AdminService {
         int pageSize = Math.min(Math.max(1, limit), 100);
 
         ClaimStatus filter = ClaimService.parseStatus(status);
-        if (filter != null) {
-            List<ClaimResponse> filtered = claimRepository
-                    .findByOrganizationIdAndStatus(orgId, filter).stream()
-                    .map(c -> claimService.toResponse(c, admin))
-                    .toList();
-            return new PageResponse<>(filtered, filtered.size(), 1, filtered.size(), 1, false);
-        }
-
-        var results = claimRepository.findByOrganizationIdOrderByCreatedAtDesc(
-                orgId, PageRequest.of(Math.max(1, page) - 1, pageSize));
+        var pageable = PageRequest.of(Math.max(1, page) - 1, pageSize);
+        var results = filter != null
+                ? claimRepository.findByOrganizationIdAndStatus(orgId, filter, pageable)
+                : claimRepository.findByOrganizationIdOrderByCreatedAtDesc(orgId, pageable);
         return PageResponse.from(results, c -> claimService.toResponse(c, admin));
     }
 

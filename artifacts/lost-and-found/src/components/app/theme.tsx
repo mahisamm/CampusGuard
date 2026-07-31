@@ -111,6 +111,16 @@ export function ThemeToggle({ className }: { className?: string }) {
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => setPreference(value)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+              event.preventDefault();
+              const index = OPTIONS.findIndex((o) => o.value === preference);
+              const next =
+                event.key === "ArrowRight"
+                  ? (index + 1) % OPTIONS.length
+                  : (index - 1 + OPTIONS.length) % OPTIONS.length;
+              setPreference(OPTIONS[next].value);
+            }}
             className={cn(
               "grid size-9 place-items-center rounded-clay-sm transition-all",
               "focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2",

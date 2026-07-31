@@ -695,9 +695,13 @@ function ItemsTab() {
               loading={archiveItem.isPending}
               onClick={async () => {
                 if (!archiving) return;
-                await archiveItem.mutateAsync({ id: archiving.id, disposition });
-                toast.success("Disposal recorded");
-                setArchiving(null);
+                try {
+                  await archiveItem.mutateAsync({ id: archiving.id, disposition });
+                  toast.success("Disposal recorded");
+                  setArchiving(null);
+                } catch (error) {
+                  toast.error("Could not record disposal", error instanceof ApiError ? error.message : undefined);
+                }
               }}
             >
               Record disposal
@@ -779,8 +783,12 @@ function ClaimsTab() {
                     size="sm"
                     className="shrink-0"
                     onClick={async () => {
-                      await flag.mutateAsync({ id: claim.id, flagged: !claim.flagged });
-                      toast.success(claim.flagged ? "Flag removed" : "Claim flagged for review");
+                      try {
+                        await flag.mutateAsync({ id: claim.id, flagged: !claim.flagged });
+                        toast.success(claim.flagged ? "Flag removed" : "Claim flagged for review");
+                      } catch (error) {
+                        toast.error("Could not update the flag", error instanceof ApiError ? error.message : undefined);
+                      }
                     }}
                   >
                     <Flag aria-hidden="true" />
@@ -851,8 +859,13 @@ function MembersTab({ currentUser }: { currentUser: User }) {
                         disabled={isSelf}
                         className="h-10 w-36"
                         onChange={async (event) => {
-                          await setRole.mutateAsync({ id: member.id, role: event.target.value });
-                          toast.success(`${member.name} is now ${event.target.value}`);
+                          const role = event.target.value;
+                          try {
+                            await setRole.mutateAsync({ id: member.id, role });
+                            toast.success(`${member.name} is now ${role}`);
+                          } catch (error) {
+                            toast.error("Could not change role", error instanceof ApiError ? error.message : undefined);
+                          }
                         }}
                       >
                         <option value="student">Student</option>
@@ -866,8 +879,12 @@ function MembersTab({ currentUser }: { currentUser: User }) {
                           variant="ghost"
                           size="sm"
                           onClick={async () => {
-                            await suspend.mutateAsync({ id: member.id, suspended: true });
-                            toast.success(`${member.name} suspended`);
+                            try {
+                              await suspend.mutateAsync({ id: member.id, suspended: true });
+                              toast.success(`${member.name} suspended`);
+                            } catch (error) {
+                              toast.error("Could not suspend member", error instanceof ApiError ? error.message : undefined);
+                            }
                           }}
                         >
                           Suspend

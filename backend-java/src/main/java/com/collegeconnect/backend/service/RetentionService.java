@@ -63,12 +63,10 @@ public class RetentionService {
             Instant fullCutoff = Instant.now().minus(Duration.ofDays(retentionDays));
             Instant halfCutoff = Instant.now().minus(Duration.ofDays(Math.max(1, retentionDays / 2)));
 
-            List<Item> candidates = itemRepository.findByStatusInAndCreatedAtBefore(
-                    List.of(ItemStatus.ACTIVE, ItemStatus.AGING), halfCutoff);
+            List<Item> candidates = itemRepository.findByOrganizationIdAndStatusInAndCreatedAtBefore(
+                    org.getId(), List.of(ItemStatus.ACTIVE, ItemStatus.AGING), halfCutoff);
 
             for (Item item : candidates) {
-                if (!item.getOrganization().getId().equals(org.getId())) continue;
-
                 if (item.getCreatedAt().isBefore(fullCutoff)) {
                     if (item.getStatus() != ItemStatus.UNCLAIMED) {
                         item.setStatus(ItemStatus.UNCLAIMED);

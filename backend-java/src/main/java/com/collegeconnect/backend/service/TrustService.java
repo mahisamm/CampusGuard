@@ -82,7 +82,7 @@ public class TrustService {
     @Transactional(readOnly = true)
     public LeaderboardResponse leaderboard(User viewer, int limit) {
         Long orgId = viewer.getOrganization().getId();
-        List<User> top = userRepository.findLeaderboard(orgId, PageRequest.of(0, Math.min(limit, 50)));
+        List<User> top = userRepository.findLeaderboard(orgId, PageRequest.of(0, Math.min(Math.max(1, limit), 50)));
 
         List<LeaderboardEntry> entries = new ArrayList<>();
         for (int i = 0; i < top.size(); i++) {

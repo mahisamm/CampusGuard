@@ -7,6 +7,7 @@ import { Card } from "@/components/clay/card";
 import { EmptyState, ErrorPanel, SkeletonRows } from "@/components/clay/feedback";
 import { ClaySearchScene } from "@/components/clay/clay-3d";
 import { useToast } from "@/components/clay/toast";
+import { ApiError } from "@/lib/api";
 import { useDismissMatch, useMatches } from "@/lib/queries";
 import type { Match } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
@@ -85,8 +86,15 @@ export default function MatchesPage() {
                     variant="ghost"
                     size="sm"
                     onClick={async () => {
-                      await dismiss.mutateAsync(match.id);
-                      toast.info("Suggestion dismissed", "We will not show this pairing again.");
+                      try {
+                        await dismiss.mutateAsync(match.id);
+                        toast.info("Suggestion dismissed", "We will not show this pairing again.");
+                      } catch (error) {
+                        toast.error(
+                          "Could not dismiss suggestion",
+                          error instanceof ApiError ? error.message : undefined,
+                        );
+                      }
                     }}
                   >
                     <X aria-hidden="true" />

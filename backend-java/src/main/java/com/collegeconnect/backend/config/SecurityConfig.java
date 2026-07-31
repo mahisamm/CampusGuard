@@ -86,7 +86,10 @@ public class SecurityConfig {
                                         + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                                         + "font-src 'self' https://fonts.gstatic.com data:; "
                                         + "script-src 'self'; "
-                                        + "connect-src 'self' ws: wss:; "
+                                        // 'self' already covers a same-origin ws:/wss: upgrade — the
+                                        // bare "ws: wss:" schemes this used to also allow would let a
+                                        // script open a socket to any host, same-origin or not.
+                                        + "connect-src 'self'; "
                                         + "frame-ancestors 'self'; "
                                         + "base-uri 'self'; "
                                         + "form-action 'self'");
@@ -102,10 +105,7 @@ public class SecurityConfig {
                             "/api/auth/logout").permitAll()
                     .requestMatchers(HttpMethod.GET,
                             "/api/health", "/api/healthz", "/api/csrf",
-                            "/api/organizations/lookup",
-                            // Returns an empty list unless the demo seed is enabled,
-                            // which is forced off in prod. See AuthService.
-                            "/api/demo-accounts").permitAll()
+                            "/api/organizations/lookup").permitAll()
                     .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                     .requestMatchers("/api/docs/**", "/api/openapi.json", "/swagger-ui/**").permitAll()
                     .requestMatchers("/h2-console/**").permitAll()

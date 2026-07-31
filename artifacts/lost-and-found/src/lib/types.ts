@@ -58,20 +58,6 @@ export interface OrganizationLookup {
   message: string;
 }
 
-/**
- * A seeded account offered as one-tap sign-in.
- *
- * The server returns an empty list on any deployment without the demo seed, so
- * the sign-in screen simply has no such section in production.
- */
-export interface DemoAccount {
-  name: string;
-  email: string;
-  password: string;
-  role: string;
-  description: string;
-}
-
 export interface Item {
   id: number;
   type: ItemType;

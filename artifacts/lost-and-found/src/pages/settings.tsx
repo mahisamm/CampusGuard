@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/app/theme";
 import { Button } from "@/components/clay/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/clay/card";
 import { useToast } from "@/components/clay/toast";
+import { ApiError } from "@/lib/api";
 import { useLogout, useToggleMfa } from "@/lib/queries";
 import type { User } from "@/lib/types";
 import { shortDate } from "@/lib/utils";
@@ -71,11 +72,18 @@ export default function SettingsPage({ user }: { user: User }) {
               loading={toggleMfa.isPending}
               onClick={async () => {
                 const next = !user.mfaEnabled;
-                await toggleMfa.mutateAsync(next);
-                toast.success(
-                  next ? "Two-step verification on" : "Two-step verification off",
-                  next ? "We will email a code each time you sign in." : undefined,
-                );
+                try {
+                  await toggleMfa.mutateAsync(next);
+                  toast.success(
+                    next ? "Two-step verification on" : "Two-step verification off",
+                    next ? "We will email a code each time you sign in." : undefined,
+                  );
+                } catch (error) {
+                  toast.error(
+                    "Could not update two-step verification",
+                    error instanceof ApiError ? error.message : undefined,
+                  );
+                }
               }}
             >
               {user.mfaEnabled ? "Turn off" : "Turn on"}

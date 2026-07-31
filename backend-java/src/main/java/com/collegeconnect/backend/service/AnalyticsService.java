@@ -148,11 +148,7 @@ public class AnalyticsService {
             buckets.put(d, new long[3]);
         }
 
-        for (Item item : itemRepository.findByStatusInAndCreatedAtBefore(
-                List.of(ItemStatus.values()), Instant.now())) {
-            if (!item.getOrganization().getId().equals(orgId)) continue;
-            if (item.getCreatedAt().isBefore(since)) continue;
-
+        for (Item item : itemRepository.findByOrganizationIdAndCreatedAtGreaterThanEqual(orgId, since)) {
             LocalDate day = item.getCreatedAt().atZone(ZoneOffset.UTC).toLocalDate();
             long[] bucket = buckets.get(day);
             if (bucket == null) continue;

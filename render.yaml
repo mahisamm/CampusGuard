@@ -18,10 +18,23 @@ services:
         value: prod
 
       # --- database -----------------------------------------------------
-      - key: DATABASE_URL
+      # Render's `connectionString` is a plain postgres:// URI (its own tools'
+      # format), not the jdbc:postgresql:// one the JDBC driver requires — piping
+      # it straight into DATABASE_URL made the datasource reject it at boot. The
+      # host/port/name are wired separately instead; application.yml's prod
+      # profile composes the jdbc: URL from them.
+      - key: DATABASE_HOST
         fromDatabase:
           name: campusguard-db
-          property: connectionString
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: campusguard-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: campusguard-db
+          property: database
       - key: DATABASE_USERNAME
         fromDatabase:
           name: campusguard-db
@@ -64,8 +77,6 @@ services:
         sync: false
 
       # --- behaviour ----------------------------------------------------
-      - key: SEED_DEMO
-        value: "false"
       - key: APP_LOG_LEVEL
         value: INFO
 

@@ -151,10 +151,19 @@ public class ClaimService {
         requireReporter(claim, actor, "accept claims");
         requireStatus(claim, ClaimStatus.PENDING, "Only a pending claim can be accepted.");
 
+        // Locked read: two pending claims on the same item accepted at the same
+        // instant would otherwise both pass their own PENDING check and both end
+        // up ACCEPTED. The second transaction blocks here until the first commits,
+        // then sees the item is no longer claimable and fails cleanly instead.
+        Item item = itemRepository.findByIdForUpdate(claim.getItem().getId())
+                .orElseThrow(() -> ApiException.notFound("Item"));
+        if (!item.getStatus().acceptsClaims()) {
+            throw ApiException.conflict("Someone already accepted a different claim on this item.");
+        }
+
         claim.setStatus(ClaimStatus.ACCEPTED);
         claimRepository.save(claim);
 
-        Item item = claim.getItem();
         item.setStatus(ItemStatus.CLAIMED);
         itemRepository.save(item);
 

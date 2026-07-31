@@ -110,6 +110,11 @@ export default function ReportPage() {
   }
 
   const busy = createItem.isPending || uploadImage.isPending;
+  const formValid =
+    title.trim().length > 0 &&
+    description.trim().length >= DESCRIPTION_MIN &&
+    category.length > 0 &&
+    location.trim().length > 0;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -373,7 +378,13 @@ export default function ReportPage() {
           <Button type="button" variant="ghost" onClick={() => navigate("/feed")}>
             Cancel
           </Button>
-          <Button type="submit" size="lg" loading={busy} loadingLabel="Publishing your report">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!formValid}
+            loading={busy}
+            loadingLabel="Publishing your report"
+          >
             <Send aria-hidden="true" />
             Publish report
           </Button>

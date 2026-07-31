@@ -103,6 +103,11 @@ export default function DeskPage() {
   }
 
   const deskItems = (activity?.reportedItems ?? []).filter((item) => item.loggedAtDesk);
+  const formValid =
+    title.trim().length > 0 &&
+    description.trim().length >= 10 &&
+    category.length > 0 &&
+    location.trim().length > 0;
 
   return (
     <div className="space-y-6">
@@ -289,7 +294,7 @@ export default function DeskPage() {
                 )}
               </div>
 
-              <Button type="submit" size="lg" block loading={logItem.isPending}>
+              <Button type="submit" size="lg" block disabled={!formValid} loading={logItem.isPending}>
                 Log item and get a tag
               </Button>
             </form>

@@ -1,5 +1,5 @@
 import { CheckCircle2, Eye, EyeOff, UserPlus } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/clay/button";
 import { Alert } from "@/components/clay/feedback";
@@ -35,6 +35,15 @@ export default function RegisterPage() {
    */
   const [campus, setCampus] = useState<{ ok: boolean; message: string } | null>(null);
 
+  // The debounce timer only guards against a stale *timeout* firing — once a
+  // lookup request is actually in flight, clearing the timer can no longer
+  // cancel it. Two edits close together can leave two requests racing, and
+  // without this the one that resolves last (not the one for the current
+  // email) would win. This ref always holds the address currently on screen,
+  // so a late response for an address the user has since changed is dropped.
+  const currentEmailRef = useRef(email);
+  currentEmailRef.current = email;
+
   useEffect(() => {
     const trimmed = email.trim();
     if (!trimmed.includes("@") || trimmed.endsWith("@")) {
@@ -44,8 +53,14 @@ export default function RegisterPage() {
     const timer = window.setTimeout(() => {
       lookup
         .mutateAsync(trimmed)
-        .then((result) => setCampus({ ok: result.recognised, message: result.message }))
-        .catch(() => setCampus(null));
+        .then((result) => {
+          if (currentEmailRef.current.trim() !== trimmed) return;
+          setCampus({ ok: result.recognised, message: result.message });
+        })
+        .catch(() => {
+          if (currentEmailRef.current.trim() !== trimmed) return;
+          setCampus(null);
+        });
     }, 450);
     return () => window.clearTimeout(timer);
     // `lookup` is a stable mutation object; including it would refire on every render.
@@ -103,7 +118,7 @@ export default function RegisterPage() {
             name="name"
             autoComplete="name"
             autoFocus
-            placeholder="Priya Nair"
+            placeholder="Alex Morgan"
             value={name}
             onChange={(event) => setName(event.target.value)}
             required

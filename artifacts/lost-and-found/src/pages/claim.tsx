@@ -179,7 +179,10 @@ function ChatPanel({
     try {
       await sendMessage.mutateAsync(trimmed);
     } catch {
-      setText(trimmed);
+      // Only restore the failed draft if the box is still exactly as this
+      // function left it — otherwise a message typed while the send was in
+      // flight would be silently overwritten by the one that just failed.
+      setText((current) => (current === "" ? trimmed : current));
     }
   }
 
@@ -427,9 +430,15 @@ function HandoverPanel({
   const celebrate = useCelebration();
   const [digits, setDigits] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [remaining, setRemaining] = useState<string | null>(null);
 
   const liveExpiry = expiry ?? claim.codeExpiresAt;
+
+  // Seeded synchronously, not from null: an already-issued, still-valid code
+  // would otherwise read as "expired" for the one render before the effect
+  // below runs and corrects it.
+  const [remaining, setRemaining] = useState<string | null>(() =>
+    liveExpiry ? countdown(liveExpiry) : null,
+  );
 
   // Tick the countdown so a stale code is visibly stale rather than silently wrong.
   useEffect(() => {

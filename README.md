@@ -29,31 +29,6 @@ pnpm --filter @campusguard/web build   # emits into backend-java/src/main/resour
 cd backend-java && mvn spring-boot:run
 ```
 
-### Demo accounts
-
-A campus is seeded on first start, with a live match already waiting.
-
-**You do not need to type any of this.** The sign-in screen lists every seeded account
-under "Or try it instantly" — one tap signs you in.
-
-Password for all of them: `campus1234`.
-
-| Account | Role | What to look at |
-|---|---|---|
-| `priya@demo.edu` | Student | Reported a found bag; claims land here for her decision |
-| `jonas@demo.edu` | Student | Lost that bag; **Matches** shows the pairing at 82% |
-| `admin@demo.edu` | Administrator | Dashboard, disputes, audit log |
-| `desk@demo.edu` | Desk staff | Walk-in intake with printable tag codes |
-| `leila@demo.edu`, `sam@demo.edu` | Student, faculty | Ordinary members |
-
-The list comes from `GET /api/demo-accounts`, which returns **an empty array** unless
-`campusguard.seed-demo` is on — the prod profile pins it off as a literal, not as an
-environment placeholder, so `SEED_DEMO=true` cannot switch it on in production. With no
-accounts the sign-in screen renders no such section at all. Turn the seed off locally
-with `SEED_DEMO=false`.
-
----
-
 ## How the product works
 
 ### Reporting and matching
@@ -166,13 +141,13 @@ review.
 ## Tests
 
 ```bash
-cd backend-java && mvn test                        # 51 tests
+cd backend-java && mvn test                        # 47 tests
 pnpm --filter @campusguard/web test                # 41 tests
 ```
 
 Backend covers the full claim lifecycle, every authorisation boundary, brute-force
-lockout, dispute resolution, contact-detail staging, URL resolution, the demo-account
-gate, and the match scorer. Frontend covers the API client, component and page
+lockout, dispute resolution, contact-detail staging, URL resolution, and the match
+scorer. Frontend covers the API client, component and page
 accessibility via axe in both themes, heading order, tab order, keyboard interaction,
 the illustration set's SVG id isolation, and a contrast guard on generated avatar
 colours.
@@ -250,9 +225,12 @@ readiness only passes once Flyway has finished and the datasource is answering.
 drops a column or a table — so an older build runs against a newer schema. Restoring a
 database snapshot is only needed if a future migration becomes destructive.
 
-**First campus**: the seeded `Demo University` (`demo.edu`) exists so a fresh install is
-usable. For a real deployment, insert your organisation row with your own email domain
-and either delete the demo row or leave it inactive.
+**First campus**: the migrations create one organisation, `Demo University`
+(`demo.edu`), so a fresh install has somewhere to register into — no accounts or items
+come with it. Set `SEED_DEMO=true` locally only if you want a few sample rows for manual
+testing; it is hard-pinned off in `prod` regardless. For a real deployment, insert your
+own organisation row with your campus's email domain (see "Adding a campus" below) and
+either delete the demo row or leave it inactive.
 
 ---
 

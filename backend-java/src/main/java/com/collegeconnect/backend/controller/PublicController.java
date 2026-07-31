@@ -1,6 +1,5 @@
 package com.collegeconnect.backend.controller;
 
-import com.collegeconnect.backend.dto.AuthDtos.DemoAccountDto;
 import com.collegeconnect.backend.dto.AuthDtos.OrganizationLookupResponse;
 import com.collegeconnect.backend.service.AuthService;
 import jakarta.validation.constraints.Email;
@@ -12,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Map;
 
 /** Endpoints reachable before sign-in. */
@@ -56,17 +54,5 @@ public class PublicController {
     public ResponseEntity<OrganizationLookupResponse> lookupOrganization(
             @RequestParam @NotBlank @Email(message = "Enter a valid email address") String email) {
         return ResponseEntity.ok(authService.lookupOrganization(email));
-    }
-
-    /**
-     * Seeded accounts for the one-tap sign-in on the sign-in screen.
-     *
-     * <p>Empty on any deployment where the demo seed is off, which the prod profile
-     * pins. The sign-in screen renders nothing when the list is empty, so the
-     * feature disappears rather than degrading.
-     */
-    @GetMapping("/demo-accounts")
-    public ResponseEntity<List<DemoAccountDto>> demoAccounts() {
-        return ResponseEntity.ok(authService.listDemoAccounts());
     }
 }

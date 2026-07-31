@@ -15,12 +15,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Populates a believable campus so the application can be evaluated in a minute
- * rather than after twenty minutes of typing in test data.
+ * Optional local fixture data: a handful of accounts and item reports, used by the
+ * integration test suite and available to a developer who wants sample data on
+ * their own machine.
  *
- * <p>Runs only when {@code campusguard.seed-demo} is true — on by default in the dev
- * profile, forced off in prod — and only when the database has no users, so a
- * restart never duplicates or overwrites real data.
+ * <p>Off by default everywhere. Runs only when {@code campusguard.seed-demo} is
+ * explicitly set to true — the test profile turns it on for fixtures; the prod
+ * profile pins it off as a literal, not as an environment placeholder, so it can
+ * never be switched on in a real deployment. Also only runs when the database has
+ * no users, so a restart never duplicates or overwrites real data.
  *
  * <p>The whole seed is one transaction. Entities handed to the match engine carry
  * lazy associations, and those can only be resolved while the persistence session

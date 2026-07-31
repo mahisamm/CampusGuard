@@ -48,4 +48,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
 
     @EntityGraph(attributePaths = {"item", "item.reportedBy", "claimer"})
     List<Claim> findByOrganizationIdAndStatus(Long organizationId, ClaimStatus status);
+
+    @EntityGraph(attributePaths = {"item", "item.reportedBy", "claimer"})
+    Page<Claim> findByOrganizationIdAndStatus(Long organizationId, ClaimStatus status, Pageable pageable);
 }

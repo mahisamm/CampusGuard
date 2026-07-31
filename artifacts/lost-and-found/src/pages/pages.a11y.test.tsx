@@ -128,8 +128,11 @@ describe("landing page structure", () => {
     expect(unnamed).toEqual([]);
   });
 
-  it("states the demo password so it can be found without reading code", () => {
+  it("offers a direct path to create an account", () => {
     renderThemed(<LandingPage />, "light");
-    expect(screen.getByRole("link", { name: /open the demo/i })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: /create an account/i })).toHaveAttribute(
+      "href",
+      "/register",
+    );
   });
 });

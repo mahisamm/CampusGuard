@@ -283,25 +283,30 @@ export default function LandingPage() {
           </Card>
         </section>
 
-        {/* ---- demo ------------------------------------------------------ */}
+        {/* ---- get started ------------------------------------------------ */}
         <section className="mt-8">
           <Card elevation="lg" className="p-8 text-center sm:p-12">
             <span className="mx-auto mb-5 grid size-20 place-items-center">
               <ClayIdCard tone="sky" float />
             </span>
             <h2 className="mb-3 font-display text-2xl font-bold text-ink sm:text-3xl">
-              Have a look around first
+              Ready when you are
             </h2>
             <p className="mx-auto mb-8 max-w-xl text-balance-pretty text-muted">
-              A demo campus is seeded with people, items and a live match already waiting. The
-              sign-in screen lists every account — one tap and you are in, no typing.
+              Sign up with your campus email and report what you lost or found — the match
+              engine takes it from there.
             </p>
-            <Button asChild size="lg">
-              <Link href="/login">
-                Open the demo
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild size="lg">
+                <Link href="/register">
+                  Create an account
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/login">Sign in</Link>
+              </Button>
+            </div>
           </Card>
         </section>
       </main>

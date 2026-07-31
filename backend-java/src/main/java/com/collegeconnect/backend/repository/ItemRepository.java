@@ -3,10 +3,12 @@ package com.collegeconnect.backend.repository;
 import com.collegeconnect.backend.model.Item;
 import com.collegeconnect.backend.model.ItemStatus;
 import com.collegeconnect.backend.model.ItemType;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -46,6 +48,18 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     @EntityGraph(attributePaths = {"reportedBy", "zone", "attachment", "organization"})
     Optional<Item> findWithDetailsById(Long id);
 
+    /**
+     * Row-locks the item for the duration of the caller's transaction.
+     *
+     * <p>Used only where two requests could otherwise both read {@code ACTIVE},
+     * both decide the item is claimable, and both write a conflicting outcome —
+     * see {@code ClaimService.accept}. The second transaction blocks here until
+     * the first commits, then re-reads the status it actually left behind.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Item i WHERE i.id = :id")
+    Optional<Item> findByIdForUpdate(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"reportedBy", "zone", "attachment", "organization"})
     List<Item> findByReportedByIdOrderByCreatedAtDesc(Long userId);
 
@@ -70,8 +84,12 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     long countByOrganizationIdAndStatus(Long organizationId, ItemStatus status);
 
-    /** Drives the nightly retention sweep. */
-    List<Item> findByStatusInAndCreatedAtBefore(List<ItemStatus> statuses, Instant cutoff);
+    /** Drives the nightly retention sweep, scoped to one organisation at a time. */
+    List<Item> findByOrganizationIdAndStatusInAndCreatedAtBefore(
+            Long organizationId, List<ItemStatus> statuses, Instant cutoff);
+
+    /** Trend chart: every item reported in a window, regardless of status. */
+    List<Item> findByOrganizationIdAndCreatedAtGreaterThanEqual(Long organizationId, Instant since);
 
     @Query("""
             SELECT COALESCE(z.building, 'Unspecified'), COUNT(i)

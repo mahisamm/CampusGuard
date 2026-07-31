@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -92,54 +90,6 @@ public class AuthService {
                 .orElseGet(() -> new OrganizationLookupResponse(false, null,
                         "That email domain is not registered to a campus yet. "
                                 + "Use your official college address, or ask your administrator to add it."));
-    }
-
-    /**
-     * The seeded accounts, for the one-tap sign-in on the demo deployment.
-     *
-     * <p>Gated twice on purpose. The list is empty unless the demo seed is enabled,
-     * and it is filtered to addresses on the demo campus — so if someone points a
-     * real deployment at a database that still holds seeded rows, the endpoint
-     * cannot start advertising a real person's account with a shared password.
-     *
-     * <p>The prod profile pins {@code seed-demo: false} as a literal rather than as
-     * an environment placeholder, so {@code SEED_DEMO=true} cannot switch this on
-     * in production by accident.
-     */
-    @Transactional(readOnly = true)
-    public List<DemoAccountDto> listDemoAccounts() {
-        if (!props.isSeedDemo()) return List.of();
-
-        return userRepository.findAll().stream()
-                .filter(user -> DEMO_DOMAIN.equalsIgnoreCase(domainOf(user.getEmail())))
-                .sorted(Comparator.comparingInt(user -> switch (user.getRole()) {
-                    // Order the list by what a first-time visitor should try first,
-                    // not alphabetically: the student view is the product.
-                    case STUDENT -> 0;
-                    case FACULTY -> 1;
-                    case STAFF -> 2;
-                    case ADMIN -> 3;
-                }))
-                .map(user -> new DemoAccountDto(
-                        user.getName(),
-                        user.getEmail(),
-                        DemoDataSeeder.DEMO_PASSWORD,
-                        user.getRole().name().toLowerCase(Locale.ROOT),
-                        describe(user)))
-                .toList();
-    }
-
-    private static final String DEMO_DOMAIN = "demo.edu";
-
-    private static String describe(User user) {
-        return switch (user.getRole()) {
-            case ADMIN -> "Dashboard, disputes and the audit log";
-            case STAFF -> "Front desk: walk-in intake and tag codes";
-            case FACULTY -> "An ordinary member, with one open report";
-            case STUDENT -> user.getTrustScore() >= 40
-                    ? "Has a claim waiting on a decision"
-                    : "Lost an item with a strong match waiting";
-        };
     }
 
     private Optional<Organization> findOrganization(String email) {

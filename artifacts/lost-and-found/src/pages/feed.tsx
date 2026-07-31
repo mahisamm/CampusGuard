@@ -306,14 +306,20 @@ export default function FeedPage() {
         </>
       )}
 
-      {/* Mobile compose button. Sits above the bottom navigation. */}
-      <Link
-        href="/report"
-        aria-label="Report an item"
-        className="fixed bottom-24 right-4 z-30 grid size-14 place-items-center rounded-pill bg-primary text-primary-fg shadow-clay-lg transition-transform active:scale-95 focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2 sm:hidden"
-      >
-        <Plus className="size-6" aria-hidden="true" />
-      </Link>
+      {/*
+        Mobile compose button. Sits above the bottom navigation.
+        Hidden on the empty, unfiltered feed: that state already shows its own
+        "Report an item" button front and centre, and the two used to overlap.
+      */}
+      {!(items.length === 0 && !debouncedQuery && !activeFilterCount) && (
+        <Link
+          href="/report"
+          aria-label="Report an item"
+          className="fixed bottom-24 right-4 z-30 grid size-14 place-items-center rounded-pill bg-primary text-primary-fg shadow-clay-lg transition-transform active:scale-95 focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2 sm:hidden"
+        >
+          <Plus className="size-6" aria-hidden="true" />
+        </Link>
+      )}
     </div>
   );
 }

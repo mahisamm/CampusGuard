@@ -111,8 +111,7 @@ public class NotificationService {
 
     @Transactional
     public long markAllRead(Long userId) {
-        repository.markAllRead(userId, Instant.now());
-        return 0;
+        return repository.markAllRead(userId, Instant.now());
     }
 
     @Transactional

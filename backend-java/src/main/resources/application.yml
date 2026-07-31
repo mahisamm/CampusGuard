@@ -10,12 +10,18 @@ server:
   # Render and most PaaS front the app with a TLS-terminating proxy; without this
   # the app builds http:// URLs and marks Secure cookies as droppable.
   forward-headers-strategy: framework
+  # A container platform stops the app with SIGTERM on every deploy or restart.
+  # Without this, Tomcat drops in-flight requests immediately instead of letting
+  # them finish, so a routine redeploy would sever active API/claim/chat calls.
+  shutdown: graceful
 
 spring:
   application:
     name: CampusGuard
   profiles:
     default: dev
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${DATABASE_URL:jdbc:h2:mem:campusguard;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE}
     username: ${DATABASE_USERNAME:sa}
@@ -143,7 +149,7 @@ spring:
       enabled: true
       path: /h2-console
 campusguard:
-  seed-demo: ${SEED_DEMO:true}
+  seed-demo: ${SEED_DEMO:false}
 logging:
   level:
     com.collegeconnect.backend: DEBUG
@@ -153,6 +159,15 @@ spring:
   config:
     activate:
       on-profile: prod
+  datasource:
+    # DATABASE_URL, if set, wins outright — the manual `docker run` path in the
+    # README passes an already-correct jdbc:postgresql:// value there. Render's
+    # blueprint instead wires DATABASE_HOST/PORT/NAME (see render.yaml): its
+    # `connectionString` property is a plain postgres:// URI, not JDBC, so it
+    # cannot be piped into DATABASE_URL directly. No H2 fallback here on
+    # purpose — silently booting prod against an in-memory database because a
+    # variable was missing would be worse than refusing to start.
+    url: ${DATABASE_URL:jdbc:postgresql://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}}
 campusguard:
   jwt:
     secure-cookie: true
